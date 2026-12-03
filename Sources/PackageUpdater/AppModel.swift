@@ -160,6 +160,18 @@ final class AppModel: ObservableObject {
     }
 
     var selected: [Manager] { managers.filter { !excluded.contains($0.id) } }
+
+    /// The part of a run being worked on
+    var currentSection: String? {
+        lines.last { $0.line.kind == .section }?.line.text.trimmingCharacters(in: CharacterSet(charactersIn: "▸ "))
+    }
+
+    /// How far a run is, once the script reports one manager after another
+    var progress: Double? {
+        guard isRunning, !selected.isEmpty else { return nil }
+        let done = lines.filter { $0.line.kind == .section }.count
+        return done == 0 ? nil : min(Double(done) / Double(selected.count + 1), 0.95)
+    }
     var waitingCount: Int { pending.reduce(0) { $0 + $1.items.count } }
 
     var statusText: String {

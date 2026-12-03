@@ -5,6 +5,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let model = AppModel()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // For looking at both appearances in a test setup
+        if let name = ProcessInfo.processInfo.environment["PU_APPEARANCE"] {
+            NSApplication.shared.appearance = NSAppearance(named: name == "light" ? .aqua : .darkAqua)
+        }
         model.startBackgroundWork()
     }
 
@@ -32,7 +36,7 @@ struct PackageUpdaterApp: App {
         Window("Package Updater", id: "main") {
             MainView(model: delegate.model)
         }
-        .defaultSize(width: 1100, height: 700)
+        .defaultSize(width: 1120, height: 740)
 
         MenuBarExtra {
             MenuContent(model: delegate.model)
