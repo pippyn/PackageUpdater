@@ -1,6 +1,6 @@
 import Foundation
 
-/// Trouble that is easy to miss when updates run on their own.
+/// A warning about repeated failures or missed runs.
 public enum RunWarning: Equatable, Identifiable, Sendable {
     /// A manager failed in each of its latest runs
     case failing(manager: String, runs: Int)

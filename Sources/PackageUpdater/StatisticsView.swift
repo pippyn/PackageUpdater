@@ -12,7 +12,7 @@ struct StatisticsView: View {
         } else {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    tiles
+                    figures
                     HStack(alignment: .top, spacing: 16) {
                         panel("By package manager") { BarList(counts: statistics.byManager, label: { ManagerStyle($0).title }) }
                         panel("Most updated") { BarList(counts: statistics.mostUpdated) }
@@ -39,36 +39,34 @@ struct StatisticsView: View {
         }
     }
 
-    private var tiles: some View {
-        let last = (statistics.lastUpdate ?? "–").split(separator: " ").map(String.init)
-        // Nine tiles, so three columns leave no tile on its own row
-        return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 3), spacing: 12) {
-            tile("shippingbox.fill", "Packages updated", "\(statistics.packages)")
-            tile("calendar", "Last 7 days", "\(statistics.last7Days)", "packages")
-            tile("calendar.badge.clock", "Last 30 days", "\(statistics.last30Days)", "packages")
-            tile("play.circle.fill", "Runs", "\(statistics.runs)", "\(statistics.runsWithUpdates) with updates")
-            tile("divide.circle.fill", "Per update run",
-                 statistics.averagePerUpdate.formatted(.number.precision(.fractionLength(0...1))), "packages on average")
-            tile("clock.arrow.circlepath", "Last update", last.first ?? "–", last.count > 1 ? last[1] : "")
-            tile("timer", "Typical run", Statistics.format(seconds: statistics.medianSeconds), "median")
-            tile("hourglass", "Longest run", Statistics.format(seconds: statistics.longestSeconds))
-            tile("exclamationmark.triangle.fill", "Failed runs", "\(statistics.failedRuns)",
-                 "of \(statistics.trackedRuns) tracked runs", statistics.failedRuns > 0 ? .red : Theme.accent)
-        }
-    }
-
-    private func tile(_ symbol: String, _ title: String, _ value: String, _ detail: String = "",
-                      _ color: Color = Theme.accent) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 6) {
-                Image(systemName: symbol).foregroundStyle(color)
-                Text(title).foregroundStyle(.secondary)
+    private var figures: some View {
+        let rows: [(String, String)] = [
+            ("Packages updated", "\(statistics.packages)"),
+            ("Last 7 days", "\(statistics.last7Days)"),
+            ("Last 30 days", "\(statistics.last30Days)"),
+            ("Packages per update run",
+             statistics.averagePerUpdate.formatted(.number.precision(.fractionLength(0...1)))),
+            ("Runs", "\(statistics.runs), \(statistics.runsWithUpdates) with updates"),
+            ("Last update", statistics.lastUpdate ?? "–"),
+            ("Median run time", Statistics.format(seconds: statistics.medianSeconds)),
+            ("Longest run", Statistics.format(seconds: statistics.longestSeconds)),
+        ]
+        return panel("Summary") {
+            Grid(alignment: .leading, horizontalSpacing: 24, verticalSpacing: 6) {
+                ForEach(rows, id: \.0) { row in
+                    GridRow {
+                        Text(row.0).foregroundStyle(.secondary)
+                        Text(row.1).monospacedDigit()
+                    }
+                }
+                GridRow {
+                    Text("Failed runs").foregroundStyle(.secondary)
+                    Text("\(statistics.failedRuns) of \(statistics.trackedRuns) tracked").monospacedDigit()
+                        .foregroundStyle(statistics.failedRuns > 0 ? Color.red : .primary)
+                }
             }
-            .font(.caption.weight(.medium))
-            Text(value).font(.system(size: 26, weight: .bold, design: .rounded)).lineLimit(1).minimumScaleFactor(0.7)
-            Text(detail.isEmpty ? " " : detail).font(.caption).foregroundStyle(.secondary)
         }
-        .card(padding: 14)
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     private func panel(_ title: String, @ViewBuilder content: () -> some View) -> some View {
@@ -96,10 +94,10 @@ struct BarList: View {
                     Text(label(count.label)).lineLimit(1).truncationMode(.middle)
                         .frame(width: 150, alignment: .leading).help(count.label)
                     GeometryReader { space in
-                        Capsule().fill(Theme.gradient)
+                        RoundedRectangle(cornerRadius: 2).fill(Color.accentColor)
                             .frame(width: max(space.size.width * Double(count.value) / Double(most), 3))
                     }
-                    .frame(height: 10)
+                    .frame(height: 8)
                     Text("\(count.value)").monospacedDigit().frame(width: 36, alignment: .trailing)
                 }
             }
@@ -127,8 +125,8 @@ struct CountChart: View {
                 .font(.caption).foregroundStyle(.secondary)
             Chart(counts) { count in
                 BarMark(x: .value("When", count.label), y: .value(unit, count.value))
-                    .cornerRadius(4)
-                    .foregroundStyle(Theme.accent.gradient)
+                    .cornerRadius(2)
+                    .foregroundStyle(Color.accentColor)
                     .opacity(chosen == nil || chosen == count ? 1 : 0.45)
             }
             .chartXAxis {

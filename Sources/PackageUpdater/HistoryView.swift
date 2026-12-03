@@ -71,16 +71,16 @@ struct HistoryView: View {
         let failed = entry.failed ?? []
         return VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 10) {
-                Image(systemName: !failed.isEmpty ? "xmark.circle.fill"
-                      : entry.totalUpdated > 0 ? "checkmark.circle.fill" : "minus.circle.fill")
-                    .font(.title2)
+                Image(systemName: !failed.isEmpty ? "xmark.circle"
+                      : entry.totalUpdated > 0 ? "checkmark.circle" : "minus.circle")
+                    .font(.title3)
                     .foregroundStyle(!failed.isEmpty ? Color.red : entry.totalUpdated > 0 ? .green : .secondary)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(Self.title(entry.date)).font(.headline)
                     Text("Took \(entry.duration)").font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
-                Pill(text: "\(entry.totalUpdated) updated", color: entry.totalUpdated > 0 ? Theme.accent : .secondary)
+                Text("\(entry.totalUpdated) updated").font(.callout).foregroundStyle(.secondary)
                 if let log = entry.log {
                     Button("Show output") { show(log) }.controlSize(.small)
                 }
@@ -105,7 +105,7 @@ struct HistoryView: View {
         let parts = package.split(separator: ":", maxSplits: 1).map(String.init)
         let versions = entry.versions[package] ?? []
         return HStack(spacing: 8) {
-            if parts.count == 2 { ManagerBadge(id: parts[0], size: 18) }
+            if parts.count == 2 { ManagerIcon(id: parts[0]) }
             Text(parts.last ?? package).font(.callout)
             Spacer()
             VersionChange(from: versions.first ?? "", to: versions.count > 1 ? versions[1] : "")

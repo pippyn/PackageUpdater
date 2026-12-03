@@ -12,7 +12,7 @@ struct DashboardView: View {
             if !model.warnings.isEmpty {
                 WarningsCard(warnings: model.warnings) { model.page = .history }
             }
-            HeroCard(model: model)
+            StatusHeader(model: model)
             HStack(alignment: .top, spacing: 16) {
                 ScrollView {
                     VStack(spacing: 16) {
@@ -40,7 +40,7 @@ struct NewVersionBanner: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Image(systemName: "sparkles").foregroundStyle(Theme.accent)
+            Image(systemName: "arrow.down.circle").font(.title3)
             VStack(alignment: .leading, spacing: 3) {
                 Text("Package Updater \(release.version) is available").fontWeight(.semibold)
                 if let note = updates.installProblem ?? updates.manualReason {
@@ -95,23 +95,22 @@ struct WarningsCard: View {
     }
 }
 
-/// What is going on, in one glance, with the two things to do about it.
-struct HeroCard: View {
+/// The current status, with the Check, Run Updates and Stop buttons.
+struct StatusHeader: View {
     @ObservedObject var model: AppModel
 
     var body: some View {
-        HStack(spacing: 16) {
-            ZStack {
-                Circle().fill(color.gradient).frame(width: 54, height: 54)
-                    .shadow(color: color.opacity(0.4), radius: 8, y: 3)
+        HStack(spacing: 12) {
+            Group {
                 if model.isRunning {
-                    ProgressView().controlSize(.regular).tint(.white).colorScheme(.dark)
+                    ProgressView().controlSize(.small)
                 } else {
-                    Image(systemName: symbol).font(.system(size: 24, weight: .bold)).foregroundStyle(.white)
+                    Image(systemName: symbol).font(.title).foregroundStyle(color)
                 }
             }
-            VStack(alignment: .leading, spacing: 4) {
-                Text(headline).font(.title2.bold())
+            .frame(width: 30)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(headline).font(.title3.weight(.semibold))
                 Text(detail).font(.callout).foregroundStyle(.secondary).lineLimit(2)
                 if let progress = model.progress {
                     ProgressView(value: progress).frame(maxWidth: 320)
@@ -119,53 +118,43 @@ struct HeroCard: View {
             }
             Spacer(minLength: 12)
             if model.isRunning {
-                Button(role: .destructive) { model.stop() } label: {
-                    Label("Stop", systemImage: "stop.fill").padding(.horizontal, 6)
-                }
-                .controlSize(.large)
+                Button("Stop") { model.stop() }
             } else {
-                Button { model.start(check: true) } label: {
-                    Label("Check", systemImage: "magnifyingglass").padding(.horizontal, 6)
-                }
-                .controlSize(.large)
-                .help("Look for updates without installing anything")
-                .disabled(model.selected.isEmpty)
-                Button { model.start(check: false) } label: {
-                    Label("Run Updates", systemImage: "arrow.down.circle.fill").padding(.horizontal, 6)
-                }
-                .controlSize(.large)
-                .buttonStyle(.borderedProminent)
-                .help("Install updates for the selected package managers")
-                .disabled(model.selected.isEmpty)
+                Button("Check") { model.start(check: true) }
+                    .help("Look for updates without installing anything")
+                    .disabled(model.selected.isEmpty)
+                Button("Run Updates") { model.start(check: false) }
+                    .buttonStyle(.borderedProminent)
+                    .help("Install updates for the selected package managers")
+                    .disabled(model.selected.isEmpty)
             }
         }
-        .card(padding: 18)
+        .padding(.horizontal, 4)
     }
 
     private var unchecked: Bool { model.pending.contains { $0.note != nil } }
 
     private var color: Color {
         switch model.state {
-        case .running: Theme.accent
         case .failed: .red
-        case .stopped: .gray
-        default: model.waitingCount > 0 ? .orange : model.pending.isEmpty ? Theme.accent : unchecked ? .yellow : .green
+        case .running, .stopped: .secondary
+        default: model.waitingCount > 0 || model.pending.isEmpty ? .secondary : unchecked ? .orange : .green
         }
     }
 
     private var symbol: String {
         switch model.state {
-        case .failed: "exclamationmark"
-        case .stopped: "stop.fill"
-        default: model.waitingCount > 0 ? "arrow.down" : model.pending.isEmpty ? "sparkle.magnifyingglass"
-            : unchecked ? "questionmark" : "checkmark"
+        case .failed: "exclamationmark.circle"
+        case .stopped: "stop.circle"
+        default: model.waitingCount > 0 ? "arrow.down.circle" : model.pending.isEmpty ? "magnifyingglass.circle"
+            : unchecked ? "questionmark.circle" : "checkmark.circle"
         }
     }
 
     private var headline: String {
         switch model.state {
         case .running(let check): return check ? "Checking for updates…" : "Updating your Mac…"
-        case .failed: return "Something went wrong"
+        case .failed: return "The run reported an error"
         case .stopped: return "Stopped"
         default:
             if model.waitingCount == 1 { return "1 update waiting" }
@@ -189,37 +178,6 @@ struct HeroCard: View {
     }
 }
 
-/// A checkbox drawn as a tile.
-struct TileToggle: ToggleStyle {
-    let id: String
-    let waiting: Int
-
-    func makeBody(configuration: Configuration) -> some View {
-        Button { configuration.isOn.toggle() } label: {
-            HStack(spacing: 9) {
-                ManagerBadge(id: id)
-                VStack(alignment: .leading, spacing: 0) {
-                    configuration.label.font(.callout.weight(.medium)).lineLimit(1)
-                    if waiting > 0 { Text("\(waiting) waiting").font(.caption2).foregroundStyle(.orange) }
-                }
-                Spacer(minLength: 0)
-                Image(systemName: configuration.isOn ? "checkmark.circle.fill" : "circle")
-                    .foregroundStyle(configuration.isOn ? Theme.accent : Color.secondary.opacity(0.5))
-            }
-            .padding(8)
-            .frame(minHeight: 44)
-            .background(configuration.isOn ? Theme.accent.opacity(0.10) : Color.primary.opacity(0.03),
-                        in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .strokeBorder(configuration.isOn ? Theme.accent.opacity(0.45) : Color.primary.opacity(0.08)))
-            .opacity(configuration.isOn ? 1 : 0.65)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityRepresentation { Toggle(isOn: configuration.$isOn) { configuration.label } }
-    }
-}
-
 struct ManagersCard: View {
     @ObservedObject var model: AppModel
 
@@ -229,14 +187,26 @@ struct ManagersCard: View {
             if model.managers.isEmpty {
                 Text("No package managers found.").foregroundStyle(.secondary)
             }
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
+            VStack(spacing: 7) {
                 ForEach(model.managers) { manager in
-                    Toggle(manager.title, isOn: Binding(
-                        get: { !model.excluded.contains(manager.id) },
-                        set: { on in
-                            if on { model.excluded.remove(manager.id) } else { model.excluded.insert(manager.id) }
-                        }))
-                    .toggleStyle(TileToggle(id: manager.id, waiting: waiting(manager.id)))
+                    HStack(spacing: 8) {
+                        Toggle(isOn: Binding(
+                            get: { !model.excluded.contains(manager.id) },
+                            set: { on in
+                                if on { model.excluded.remove(manager.id) } else { model.excluded.insert(manager.id) }
+                            })) {
+                            HStack(spacing: 6) {
+                                ManagerIcon(id: manager.id)
+                                Text(manager.title)
+                            }
+                        }
+                        .toggleStyle(.checkbox)
+                        Spacer()
+                        let count = waiting(manager.id)
+                        if count > 0 {
+                            Text("\(count) waiting").font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
                 }
             }
             .disabled(model.isRunning)
@@ -259,16 +229,16 @@ struct WaitingCard: View {
                 "Checked \($0.formatted(date: .abbreviated, time: .shortened))"
             } ?? "")
             if model.pending.isEmpty {
-                Label("Nothing checked yet", systemImage: "clock").foregroundStyle(.secondary)
+                Text("Nothing checked yet").foregroundStyle(.secondary)
             } else if groups.isEmpty {
-                Label("Nothing waiting", systemImage: "checkmark.seal.fill").foregroundStyle(.green)
+                Text("Nothing waiting").foregroundStyle(.secondary)
             }
             ForEach(groups) { group in
                 VStack(alignment: .leading, spacing: 7) {
                     HStack(spacing: 8) {
-                        ManagerBadge(id: group.id, size: 20)
+                        ManagerIcon(id: group.id)
                         Text(group.title).font(.subheadline.weight(.semibold))
-                        if !group.items.isEmpty { Pill(text: "\(group.items.count)", color: .orange) }
+                        if !group.items.isEmpty { Text("\(group.items.count)").font(.caption).foregroundStyle(.secondary) }
                     }
                     if let note = group.note {
                         Label(note, systemImage: "exclamationmark.triangle.fill")
@@ -286,7 +256,7 @@ struct WaitingCard: View {
         VStack(alignment: .leading, spacing: 5) {
             Button("Open App Store", systemImage: "arrow.up.forward.app") { model.openAppStoreUpdates() }
                 .controlSize(.small)
-            Text("To have macOS install these itself, switch on Automatic Updates in App Store → Settings.")
+            Text("To let macOS install these, switch on Automatic Updates in App Store → Settings.")
                 .font(.caption).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -299,7 +269,7 @@ struct WaitingCard: View {
             Spacer(minLength: 4)
             VersionChange(from: item.from, to: item.to)
             if model.isHeld(manager: group, name: item.name) {
-                Pill(text: "Held", color: .orange)
+                Text("Held").font(.caption).foregroundStyle(.orange)
             } else if let hold = Hold(manager: group, name: item.name) {
                 Button("Hold back", systemImage: "pause.circle") { model.hold(hold) }
                     .labelStyle(.iconOnly).buttonStyle(.borderless)
@@ -317,7 +287,7 @@ struct OutputPanel: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                Label("Live output", systemImage: "terminal").font(.headline)
+                Text("Live output").font(.headline)
                 Spacer()
                 Button("Copy", systemImage: "doc.on.doc") {
                     NSPasteboard.general.clearContents()
@@ -337,7 +307,7 @@ struct OutputPanel: View {
         }
         .frame(maxHeight: .infinity, alignment: .top)
         .card(padding: 0)
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: 8))
     }
 }
 
@@ -369,11 +339,12 @@ struct OutputView: View {
     @ViewBuilder private func row(_ line: LogLine) -> some View {
         switch line.kind {
         case .title:
-            Text(line.text).font(.title3.bold()).padding(.vertical, 4)
+            // The script puts a box emoji before its name
+            Text(line.text.trimmingCharacters(in: CharacterSet(charactersIn: "📦 "))).font(.headline)
         case .section:
             let name = line.text.trimmingCharacters(in: CharacterSet(charactersIn: "▸ "))
             HStack(spacing: 8) {
-                ManagerBadge(id: sectionID(name), size: 20)
+                ManagerIcon(id: sectionID(name))
                 Text(name).font(.headline)
             }
             .padding(.top, 10)

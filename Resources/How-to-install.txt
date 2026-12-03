@@ -37,19 +37,19 @@ On the Schedule page, switch on "Update on a schedule" and "Open at login".
 The dashboard and menu bar icon warn you when a package manager keeps failing
 or nothing has run for a week.
 
-What it does not do
--------------------
+Limitations
+-----------
 - It never asks for your password, so an upgrade that needs one fails.
 - App Store and macOS updates are only listed. Install them in the App Store
   app or in System Settings.
 - It leaves the pip and gem that come with macOS alone.
 
-Where it keeps things
----------------------
+File locations
+--------------
 History and logs: ~/.local/logs
 Held packages:    ~/.config/update-packages/held.txt
 
-Remove
-------
+Removal
+-------
 Switch off "Open at login", quit the app and move it to the Bin. Delete the
 folders above if you no longer want the history.

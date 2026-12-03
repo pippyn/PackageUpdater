@@ -74,7 +74,7 @@ struct ScheduleView: View {
                 if model.schedule.enabled, let next = model.schedule.next(after: Date()) {
                     LabeledContent("Next run", value: next.formatted(date: .complete, time: .shortened))
                 }
-                Text("Runs update the selected package managers while the app is open, also when only the menu bar icon is left. A missed run starts when the Mac wakes or the app opens again.")
+                Text("Runs update the selected package managers while the app is open, even with its window closed. A missed run starts when the Mac wakes or the app opens again.")
                     .font(.callout).foregroundStyle(.secondary)
                 if model.schedule.enabled && model.hasTerminalSchedule {
                     Label("This Mac also has the older scheduled job (com.user.update-packages). Both will run until that one is turned off.",
