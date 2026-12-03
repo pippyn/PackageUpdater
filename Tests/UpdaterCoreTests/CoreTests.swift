@@ -296,3 +296,16 @@ private func run(_ day: Int, failed: [String], managers: [String]? = nil) -> Str
     #expect(RunWarning.find(in: history, managers: [], now: at("2026-11-27T09:00"), calendar: utc()) == [.stale(days: 7)])
     #expect(RunWarning.find(in: [], managers: ["pip"], now: at("2026-11-27T09:00"), calendar: utc()).isEmpty)
 }
+
+@Test func offersOnlySignedPackagesFromThisProject() {
+    let base = "https://github.com/pippyn/PackageUpdater/releases/download/v2.0/PackageUpdater-2.0.dmg"
+    func assets(_ urls: [(String, String)]) -> String {
+        ",\"assets\":[" + urls.map { "{\"name\":\"\($0.0)\",\"browser_download_url\":\"\($0.1)\"}" }
+            .joined(separator: ",") + "]"
+    }
+    let image = ("PackageUpdater-2.0.dmg", base), signature = ("PackageUpdater-2.0.dmg.sig", base + ".sig")
+    #expect(release("v2.0", extra: assets([image, signature]))?.package?.image.absoluteString == base)
+    #expect(release("v2.0", extra: assets([image]))?.package == nil)
+    #expect(release("v2.0", extra: assets([image, (signature.0, "https://example.com/x.sig")]))?.package == nil)
+    #expect(release("v2.0", extra: assets([(image.0, "file:///tmp/x.dmg"), signature]))?.package == nil)
+}

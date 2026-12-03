@@ -25,17 +25,21 @@ final class LoginItem: ObservableObject {
 
 struct AppVersionSection: View {
     @ObservedObject var updates: UpdateCheck
+    let busy: Bool
 
     var body: some View {
         Section("Package Updater \(updates.version)") {
             Toggle("Look for a new version every day", isOn: $updates.automatic)
             LabeledContent(updates.summary) {
                 if updates.available != nil {
-                    Button("Download…") { updates.openDownload() }
+                    InstallButtons(updates: updates, busy: busy)
                 } else {
                     Button("Check Now") { updates.check() }
                         .disabled(updates.result == .checking)
                 }
+            }
+            if let note = updates.installProblem ?? updates.manualReason {
+                Text(note).foregroundStyle(.orange)
             }
             Text("This asks GitHub for the newest release. Nothing about your packages is sent.")
                 .font(.callout).foregroundStyle(.secondary)
@@ -77,7 +81,7 @@ struct ScheduleView: View {
                         .foregroundStyle(.orange)
                 }
             }
-            AppVersionSection(updates: model.updates)
+            AppVersionSection(updates: model.updates, busy: model.isRunning)
         }
         .formStyle(.grouped)
         .onAppear { login.refresh() }

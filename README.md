@@ -25,8 +25,12 @@ Raise the version in `Resources/Info.plist`, commit and push, then:
 
     scripts/release.sh "What is new"
 
-This publishes the disk image as a GitHub release. Installed copies look there
-once a day and offer the download.
+This publishes the disk image and its signature as a GitHub release. Installed
+copies look there once a day and can install it themselves.
+
+Releases are signed with the key in `~/.config/package-updater/signing.key`.
+Keep a backup of it: without it, installed copies cannot be updated from the
+app any more. Never commit or share it.
 
 ## Test
 
@@ -43,6 +47,7 @@ To try the app against a test setup, set `PU_HOME` and `PU_ENGINE`.
 - [x] Packaging for other Macs
 - [x] Check for a new version of the app
 - [x] Warnings for repeated failures and missed runs, App Store shortcut
+- [x] The app installs its own updates
 
 ## License
 

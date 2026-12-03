@@ -7,7 +7,7 @@ struct DashboardView: View {
     var body: some View {
         VStack(spacing: 16) {
             if let release = model.updates.available {
-                NewVersionBanner(release: release, download: model.updates.openDownload)
+                NewVersionBanner(release: release, updates: model.updates, busy: model.isRunning)
             }
             if !model.warnings.isEmpty {
                 WarningsCard(warnings: model.warnings) { model.page = .history }
@@ -34,17 +34,47 @@ struct DashboardView: View {
 
 struct NewVersionBanner: View {
     let release: AppRelease
-    let download: () -> Void
+    @ObservedObject var updates: UpdateCheck
+    /// An update run is going, so the app cannot restart now
+    let busy: Bool
 
     var body: some View {
         HStack(spacing: 10) {
             Image(systemName: "sparkles").foregroundStyle(Theme.accent)
-            Text("Package Updater \(release.version) is available").fontWeight(.semibold)
+            VStack(alignment: .leading, spacing: 3) {
+                Text("Package Updater \(release.version) is available").fontWeight(.semibold)
+                if let note = updates.installProblem ?? updates.manualReason {
+                    Text(note).font(.callout).foregroundStyle(.orange)
+                }
+            }
             Spacer()
-            Button("Download…", action: download)
-                .help("Opens the release page on GitHub")
+            InstallButtons(updates: updates, busy: busy)
         }
         .card(padding: 12)
+    }
+}
+
+/// Install in place when that is possible, with the release page next to it.
+struct InstallButtons: View {
+    @ObservedObject var updates: UpdateCheck
+    let busy: Bool
+
+    var body: some View {
+        HStack(spacing: 8) {
+            if updates.installing {
+                ProgressView().controlSize(.small)
+                Text("Installing…").foregroundStyle(.secondary)
+            } else {
+                Button("Release Notes") { updates.openDownload() }
+                    .help("Opens the release page on GitHub")
+                if updates.manualReason == nil {
+                    Button("Install and Restart") { updates.install() }
+                        .buttonStyle(.borderedProminent)
+                        .disabled(busy)
+                        .help(busy ? "Wait until the run has finished" : "Replaces this app with the new version")
+                }
+            }
+        }
     }
 }
 

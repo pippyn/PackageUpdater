@@ -86,7 +86,12 @@ struct MenuContent: View {
         }
         Button("Open Package Updater") { model.show() }
         if let release = model.updates.available {
-            Button("Get Version \(release.version)…") { model.updates.openDownload() }
+            if model.updates.manualReason == nil {
+                Button("Install Version \(release.version) and Restart") { model.show(); model.updates.install() }
+                    .disabled(model.isRunning || model.updates.installing)
+            } else {
+                Button("Get Version \(release.version)…") { model.updates.openDownload() }
+            }
         }
         Divider()
         Button("Quit") { NSApplication.shared.terminate(nil) }

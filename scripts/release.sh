@@ -14,7 +14,13 @@ if gh release view "v$version" >/dev/null 2>&1; then
     echo "v$version is already released. Raise the version in Resources/Info.plist." >&2
     exit 1
 fi
+# Installed copies only accept a signature from the key they were built with
+expected=$(sed -nE 's/.*static let publicKey = "([^"]+)".*/\1/p' Sources/UpdaterCore/Installer.swift)
+[ "$(swift scripts/signing.swift public)" = "$expected" ] ||
+    { echo "The signing key does not match the one in the app." >&2; exit 1; }
 scripts/test.sh
 scripts/package.sh
-gh release create "v$version" "dist/PackageUpdater-$version.dmg" \
+image="dist/PackageUpdater-$version.dmg"
+swift scripts/signing.swift sign "$image"
+gh release create "v$version" "$image" "$image.sig" \
     --target "$(git rev-parse HEAD)" --title "Package Updater $version" --notes "$notes"

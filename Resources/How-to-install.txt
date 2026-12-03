@@ -26,9 +26,10 @@ First use
 
 New versions
 ------------
-Once a day the app asks GitHub whether a newer version exists, and shows a
-Download button if so. Install it the same way and choose Replace. You can
-switch this off on the Schedule page.
+Once a day the app asks GitHub whether a newer version exists. "Install and
+Restart" downloads it, checks that the maker of the app signed it, and replaces
+the app. If macOS does not allow that, use "Release Notes" to download it and
+install it as above. You can switch the daily check off on the Schedule page.
 
 Automatic updates
 -----------------

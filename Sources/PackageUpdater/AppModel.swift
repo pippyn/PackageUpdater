@@ -103,6 +103,7 @@ final class AppModel: ObservableObject {
         notifies = defaults.object(forKey: "notifies") as? Bool ?? true
         reload()
         notifier.onClick = { [weak self] in self?.show() }
+        updates.mayRestart = { [weak self] in self?.isRunning == false }
         updates.onNewVersion = { [weak self] release in
             guard let self, self.notifies, !NSApplication.shared.isActive else { return }
             self.notifier.send("Package Updater \(release.version) is available.")
@@ -148,7 +149,7 @@ final class AppModel: ObservableObject {
 
     private func runIfDue() {
         let now = Date()
-        guard !isRunning, schedule.isDue(handled: handled, now: now) else { return }
+        guard !isRunning, !updates.installing, schedule.isDue(handled: handled, now: now) else { return }
         reload()
         guard !selected.isEmpty else { return }
         handled = now
@@ -248,7 +249,7 @@ final class AppModel: ObservableObject {
     }
 
     func start(check: Bool, scheduled: Bool = false) {
-        guard !isRunning, !selected.isEmpty else { return }
+        guard !isRunning, !updates.installing, !selected.isEmpty else { return }
         lines = []
         if !scheduled { page = .dashboard }
         let previousLog = History.load(paths.history).first?.log
