@@ -37,6 +37,15 @@ struct PackageUpdaterApp: App {
             MainView(model: delegate.model)
         }
         .defaultSize(width: 1120, height: 740)
+        .commands {
+            CommandGroup(after: .appInfo) {
+                Button("Check for a New Version…") {
+                    delegate.model.show()
+                    delegate.model.page = .schedule
+                    delegate.model.updates.check()
+                }
+            }
+        }
 
         MenuBarExtra {
             MenuContent(model: delegate.model)
@@ -74,6 +83,9 @@ struct MenuContent: View {
             Button("Run Updates") { model.show(); model.start(check: false) }
         }
         Button("Open Package Updater") { model.show() }
+        if let release = model.updates.available {
+            Button("Get Version \(release.version)…") { model.updates.openDownload() }
+        }
         Divider()
         Button("Quit") { NSApplication.shared.terminate(nil) }
     }

@@ -24,6 +24,12 @@ First use
   install Homebrew from https://brew.sh. To see App Store updates, also run
   "brew install mas" in Terminal.
 
+New versions
+------------
+Once a day the app asks GitHub whether a newer version exists, and shows a
+Download button if so. Install it the same way and choose Replace. You can
+switch this off on the Schedule page.
+
 Automatic updates
 -----------------
 On the Schedule page, switch on "Update on a schedule" and "Open at login".

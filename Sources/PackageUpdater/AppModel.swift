@@ -51,6 +51,7 @@ final class AppModel: ObservableObject {
         }
     }
     let notifier = Notifier()
+    let updates: UpdateCheck
     /// Set by the menu bar icon, which exists as long as the app does
     var openWindow: () -> Void = {}
     @Published var excluded: Set<String> {
@@ -67,6 +68,7 @@ final class AppModel: ObservableObject {
     private var historyTask: Task<Void, Never>?
     private var timer: AnyCancellable?
     private var wake: AnyCancellable?
+    private var updatesChanged: AnyCancellable?
 
     private var handled: Date {
         get { Date(timeIntervalSince1970: UserDefaults.standard.double(forKey: "scheduleHandled")) }
@@ -86,6 +88,7 @@ final class AppModel: ObservableObject {
             ?? Bundle.main.url(forResource: "update-all-packages", withExtension: "sh")
             ?? URL(fileURLWithPath: "Engine/update-all-packages.sh")
         self.environment = environment
+        updates = UpdateCheck(environment: environment)
         paths = EnginePaths(home: home)
         let defaults = UserDefaults.standard
         excluded = Set(defaults.stringArray(forKey: "excludedManagers") ?? [])
@@ -96,18 +99,30 @@ final class AppModel: ObservableObject {
         notifies = defaults.object(forKey: "notifies") as? Bool ?? true
         reload()
         notifier.onClick = { [weak self] in self?.show() }
+        updates.onNewVersion = { [weak self] release in
+            guard let self, self.notifies, !NSApplication.shared.isActive else { return }
+            self.notifier.send("Package Updater \(release.version) is available.")
+        }
+        // Views that show the model also follow the update check
+        updatesChanged = updates.objectWillChange.sink { [weak self] in self?.objectWillChange.send() }
     }
 
     /// Called once the app has finished launching.
     func startBackgroundWork() {
         notifier.start()
         timer = Timer.publish(every: 30, on: .main, in: .common).autoconnect()
-            .sink { [weak self] _ in MainActor.assumeIsolated { self?.runIfDue() } }
+            .sink { [weak self] _ in
+                MainActor.assumeIsolated {
+                    self?.runIfDue()
+                    self?.updates.checkIfDue()
+                }
+            }
         wake = NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didWakeNotification)
             // The network needs a moment after waking
             .delay(for: .seconds(20), scheduler: DispatchQueue.main)
             .sink { [weak self] _ in MainActor.assumeIsolated { self?.runIfDue() } }
         runIfDue()
+        updates.checkIfDue()
     }
 
     func show() {

@@ -1,0 +1,99 @@
+import AppKit
+import UpdaterCore
+
+/// Looks on GitHub for a newer version of the app. It only reports it; the
+/// download and install stay in the user's hands.
+@MainActor
+final class UpdateCheck: ObservableObject {
+    enum Result: Equatable {
+        case unknown, checking, current, unpublished
+        case available(AppRelease)
+        case failed(String)
+    }
+
+    @Published private(set) var result: Result = .unknown
+    @Published var automatic: Bool {
+        didSet {
+            UserDefaults.standard.set(automatic, forKey: "checksForNewVersion")
+            if automatic { checkIfDue() }
+        }
+    }
+    /// Called the first time a newer version is seen
+    var onNewVersion: (AppRelease) -> Void = { _ in }
+
+    let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
+    private let feed: URL
+    private var nextCheck = Date.distantPast
+
+    init(environment: [String: String]) {
+        // PU_RELEASES_URL points a test setup at its own answer
+        feed = environment["PU_RELEASES_URL"].flatMap(URL.init(string:)) ?? AppRelease.latestURL
+        automatic = UserDefaults.standard.object(forKey: "checksForNewVersion") as? Bool ?? true
+    }
+
+    var available: AppRelease? {
+        if case .available(let release) = result { release } else { nil }
+    }
+
+    var summary: String {
+        switch result {
+        case .unknown: "Not checked yet"
+        case .checking: "Checking…"
+        case .current: "You have the latest version"
+        case .unpublished: "No version has been published yet"
+        case .available(let release): "Version \(release.version) is available"
+        case .failed(let reason): reason
+        }
+    }
+
+    /// Once at launch and then daily; sooner again after a failure.
+    func checkIfDue() {
+        guard automatic, Date() >= nextCheck else { return }
+        check()
+    }
+
+    func check() {
+        guard result != .checking else { return }
+        let before = result
+        result = .checking
+        nextCheck = Date().addingTimeInterval(24 * 3600)
+        Task {
+            let found = await fetch()
+            if case .failed = found {
+                nextCheck = Date().addingTimeInterval(3600)
+                // A lost connection does not make a known new version go away
+                if case .available = before { result = before } else { result = found }
+                return
+            }
+            result = found
+            if case .available(let release) = found { announce(release) }
+        }
+    }
+
+    func openDownload() {
+        if let page = available?.page { NSWorkspace.shared.open(page) }
+    }
+
+    private func announce(_ release: AppRelease) {
+        guard UserDefaults.standard.string(forKey: "announcedVersion") != release.version else { return }
+        UserDefaults.standard.set(release.version, forKey: "announcedVersion")
+        onNewVersion(release)
+    }
+
+    private func fetch() async -> Result {
+        var request = URLRequest(url: feed, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
+        request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
+        request.setValue("PackageUpdater", forHTTPHeaderField: "User-Agent")
+        do {
+            let (data, response) = try await URLSession.shared.data(for: request)
+            let status = (response as? HTTPURLResponse)?.statusCode ?? 200
+            if status == 404 { return .unpublished }
+            guard status == 200, let release = AppRelease.parse(data) else {
+                return .failed("Could not check: GitHub gave an unexpected answer")
+            }
+            return release.isNewer(than: version) ? .available(release) : .current
+        } catch {
+            return .failed("Could not check: \(error.localizedDescription)")
+        }
+    }
+}

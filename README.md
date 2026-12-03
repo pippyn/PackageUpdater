@@ -19,6 +19,15 @@ This makes `dist/PackageUpdater-<version>.dmg` for Apple silicon and Intel Macs,
 with install notes inside. The app is signed for local use only, so macOS asks
 each person to allow it the first time.
 
+## Release
+
+Raise the version in `Resources/Info.plist`, commit and push, then:
+
+    scripts/release.sh "What is new"
+
+This publishes the disk image as a GitHub release. Installed copies look there
+once a day and offer the download.
+
 ## Test
 
     scripts/test.sh
@@ -32,6 +41,7 @@ To try the app against a test setup, set `PU_HOME` and `PU_ENGINE`.
 - [x] History and statistics
 - [x] Held packages, schedule, notifications
 - [x] Packaging for other Macs
+- [x] Check for a new version of the app
 
 ## License
 

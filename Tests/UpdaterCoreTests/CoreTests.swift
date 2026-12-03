@@ -245,3 +245,26 @@ private func at(_ text: String) -> Date { ISO8601DateFormatter().date(from: text
     #expect(RunSummary.message(check: true, exitCode: 0, entry: nil, waiting: 1) == "1 update waiting.")
     #expect(RunSummary.message(check: false, exitCode: 75, entry: nil, waiting: 0).hasPrefix("Skipped"))
 }
+
+private func release(_ tag: String, page: String = "https://github.com/pippyn/PackageUpdater/releases/tag/x",
+                     extra: String = "") -> AppRelease? {
+    AppRelease.parse(Data("{\"tag_name\":\"\(tag)\",\"html_url\":\"\(page)\"\(extra)}".utf8))
+}
+
+@Test func comparesVersionsByNumber() {
+    #expect(release("v1.10")?.isNewer(than: "1.9") == true)
+    #expect(release("1.2.1")?.isNewer(than: "1.2") == true)
+    #expect(release("v1.2.0")?.isNewer(than: "1.2") == false)
+    #expect(release("v1.1")?.isNewer(than: "1.2") == false)
+}
+
+@Test func ignoresReleasesItShouldNotOffer() {
+    #expect(release("nightly") == nil)
+    #expect(release("v1..2") == nil)
+    #expect(release("v2.0", extra: ",\"prerelease\":true") == nil)
+    #expect(release("v2.0", extra: ",\"draft\":true") == nil)
+    #expect(release("v2.0", page: "https://example.com/pippyn/PackageUpdater/releases/tag/v2.0") == nil)
+    #expect(release("v2.0", page: "http://github.com/pippyn/PackageUpdater/releases/tag/v2.0") == nil)
+    #expect(release("v2.0", page: "https://github.com/pippyn/PackageUpdater/releases/../../../other/repo") == nil)
+    #expect(AppRelease.parse(Data("not json".utf8)) == nil)
+}

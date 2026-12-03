@@ -6,6 +6,9 @@ struct DashboardView: View {
 
     var body: some View {
         VStack(spacing: 16) {
+            if let release = model.updates.available {
+                NewVersionBanner(release: release, download: model.updates.openDownload)
+            }
             HeroCard(model: model)
             HStack(alignment: .top, spacing: 16) {
                 ScrollView {
@@ -23,6 +26,22 @@ struct DashboardView: View {
             }
         }
         .padding(16)
+    }
+}
+
+struct NewVersionBanner: View {
+    let release: AppRelease
+    let download: () -> Void
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "sparkles").foregroundStyle(Theme.accent)
+            Text("Package Updater \(release.version) is available").fontWeight(.semibold)
+            Spacer()
+            Button("Download…", action: download)
+                .help("Opens the release page on GitHub")
+        }
+        .card(padding: 12)
     }
 }
 
