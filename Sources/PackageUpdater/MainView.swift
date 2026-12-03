@@ -12,6 +12,7 @@ struct MainView: View {
                     .padding(.vertical, 3)
                     .tag(page)
             }
+            .safeAreaInset(edge: .top) { brand }
             .navigationSplitViewColumnWidth(190)
         } detail: {
             Group {
@@ -19,15 +20,17 @@ struct MainView: View {
                 case .dashboard: DashboardView(model: model)
                 case .history: HistoryView(model: model)
                 case .statistics: StatisticsView(statistics: model.statistics)
-                case .schedule: ScheduleView(model: model)
+                case .schedule: ScheduleView(model: model).scrollContentBackground(.hidden)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .pageBackground()
             .navigationTitle(model.page.rawValue)
             .navigationSubtitle(model.statusText)
             // The dashboard has its own, larger buttons
             .toolbar { if model.page != .dashboard { RunButtons(model: model) } }
         }
+        .tint(Theme.accent)
         // Needed to bring the window back when the menu bar icon is hidden
         .onAppear { model.openWindow = { openWindow(id: "main") } }
         .frame(minWidth: 960, minHeight: 580)
@@ -36,6 +39,19 @@ struct MainView: View {
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             model.reload()
         }
+    }
+
+    private var brand: some View {
+        HStack(spacing: 10) {
+            Image(nsImage: NSApplication.shared.applicationIconImage)
+                .resizable().frame(width: 38, height: 38)
+            VStack(alignment: .leading, spacing: 0) {
+                Text("Package").font(.headline)
+                Text("Updater").font(.headline).foregroundStyle(.secondary)
+            }
+            Spacer()
+        }
+        .padding(.horizontal, 14).padding(.vertical, 8)
     }
 }
 

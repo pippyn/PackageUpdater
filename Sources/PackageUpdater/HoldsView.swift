@@ -19,7 +19,7 @@ struct HoldsView: View {
             }
             ForEach(model.holds) { hold in
                 HStack(spacing: 8) {
-                    ManagerIcon(id: hold.manager)
+                    ManagerBadge(id: hold.manager, size: 20)
                     Text(hold.name).font(.callout).lineLimit(1).truncationMode(.middle)
                     Spacer()
                     Button("Release") { model.release(hold) }.controlSize(.small)
