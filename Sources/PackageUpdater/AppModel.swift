@@ -1,6 +1,18 @@
 import AppKit
 import UpdaterCore
 
+enum Page: String, CaseIterable, Identifiable {
+    case dashboard = "Dashboard", history = "History", statistics = "Statistics"
+    var id: String { rawValue }
+    var symbol: String {
+        switch self {
+        case .dashboard: "arrow.triangle.2.circlepath"
+        case .history: "clock"
+        case .statistics: "chart.bar"
+        }
+    }
+}
+
 @MainActor
 final class AppModel: ObservableObject {
     enum State: Equatable {
@@ -15,6 +27,9 @@ final class AppModel: ObservableObject {
     @Published private(set) var lines: [(id: Int, line: LogLine)] = []
     @Published private(set) var pending: [PendingGroup] = []
     @Published private(set) var managers: [Manager] = []
+    @Published private(set) var history: [HistoryEntry] = []
+    @Published private(set) var statistics = Statistics([])
+    @Published var page: Page = .dashboard
     @Published var excluded: Set<String> {
         didSet { UserDefaults.standard.set(Array(excluded), forKey: "excludedManagers") }
     }
@@ -25,6 +40,8 @@ final class AppModel: ObservableObject {
     private var run: EngineRun?
     private var stopRequested = false
     private var lineCount = 0
+    private var historyStamp: Date?
+    private var historyTask: Task<Void, Never>?
 
     init() {
         var environment = ProcessInfo.processInfo.environment
@@ -62,11 +79,37 @@ final class AppModel: ObservableObject {
     func reload() {
         managers = Manager.installed(searchPath: environment["PATH"] ?? "")
         pending = PendingGroup.load(from: paths.pending)
+        reloadHistory()
+    }
+
+    /// The history can grow large, so it is read in the background and only
+    /// when the file has changed.
+    private func reloadHistory() {
+        let url = paths.history
+        let attributes = try? FileManager.default.attributesOfItem(atPath: url.path)
+        let stamp = attributes?[.modificationDate] as? Date
+        guard stamp != historyStamp else { return }
+        historyStamp = stamp
+        let previous = historyTask
+        historyTask = Task { [weak self] in
+            await previous?.value
+            let (entries, statistics) = await Task.detached {
+                let entries = History.load(url)
+                return (entries, Statistics(entries))
+            }.value
+            self?.history = entries
+            self?.statistics = statistics
+        }
+    }
+
+    func runLog(_ name: String) -> [LogLine]? {
+        History.runLog(named: name, in: paths.runLogs)
     }
 
     func start(check: Bool) {
         guard !isRunning, !selected.isEmpty else { return }
         lines = []
+        page = .dashboard
         stopRequested = false
         do {
             // The main queue keeps the lines and the exit in the order they happened

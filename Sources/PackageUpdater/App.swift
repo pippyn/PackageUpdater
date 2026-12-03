@@ -26,9 +26,9 @@ struct PackageUpdaterApp: App {
 
     var body: some Scene {
         Window("Package Updater", id: "main") {
-            DashboardView(model: delegate.model)
+            MainView(model: delegate.model)
         }
-        .defaultSize(width: 960, height: 620)
+        .defaultSize(width: 1100, height: 700)
 
         MenuBarExtra {
             MenuContent(model: delegate.model)

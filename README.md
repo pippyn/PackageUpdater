@@ -21,6 +21,6 @@ To try the app against a test setup, set `PU_HOME` and `PU_ENGINE`.
 ## Progress
 
 - [x] Menu bar icon, Run, Check, Stop, live output, waiting updates
-- [ ] History and statistics
+- [x] History and statistics
 - [ ] Held packages, schedule, notifications
 - [ ] Packaging for other Macs

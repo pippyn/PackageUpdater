@@ -8,6 +8,8 @@ public struct EnginePaths: Sendable {
 
     public var logs: URL { home.appendingPathComponent(".local/logs") }
     public var pending: URL { logs.appendingPathComponent("pending") }
+    public var history: URL { logs.appendingPathComponent("package-updates-history.json") }
+    public var runLogs: URL { logs.appendingPathComponent("update-runs") }
 
     /// Apps started from Finder get a very short PATH, so add the usual places.
     /// The engine itself puts Homebrew, nvm and Homebrew's Ruby in front.

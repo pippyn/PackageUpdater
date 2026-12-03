@@ -16,26 +16,7 @@ struct DashboardView: View {
             }
             .frame(minWidth: 260, idealWidth: 300, maxWidth: 420)
             OutputView(lines: model.lines)
-                .frame(minWidth: 420, maxWidth: .infinity, maxHeight: .infinity)
-        }
-        .frame(minWidth: 760, minHeight: 480)
-        .navigationSubtitle(model.statusText)
-        .toolbar {
-            if model.isRunning {
-                ProgressView().controlSize(.small)
-                Button("Stop", systemImage: "stop.fill") { model.stop() }
-            } else {
-                Button("Check", systemImage: "magnifyingglass") { model.start(check: true) }
-                    .help("Look for updates without installing anything")
-                    .disabled(model.selected.isEmpty)
-                Button("Run Updates", systemImage: "play.fill") { model.start(check: false) }
-                    .help("Install updates for the selected package managers")
-                    .disabled(model.selected.isEmpty)
-            }
-        }
-        .labelStyle(.titleAndIcon)
-        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            model.reload()
+                .frame(minWidth: 380, maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 
@@ -97,6 +78,7 @@ struct DashboardView: View {
 
 struct OutputView: View {
     let lines: [(id: Int, line: LogLine)]
+    var followsEnd = true
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -115,8 +97,11 @@ struct OutputView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .background(Color(nsColor: .textBackgroundColor))
+            .onAppear {
+                if followsEnd, let last = lines.last { proxy.scrollTo(last.id, anchor: .bottom) }
+            }
             .onChange(of: lines.count) {
-                if let last = lines.last { proxy.scrollTo(last.id, anchor: .bottom) }
+                if followsEnd, let last = lines.last { proxy.scrollTo(last.id, anchor: .bottom) }
             }
         }
     }
