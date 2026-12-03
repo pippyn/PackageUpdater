@@ -32,3 +32,7 @@ To try the app against a test setup, set `PU_HOME` and `PU_ENGINE`.
 - [x] History and statistics
 - [x] Held packages, schedule, notifications
 - [x] Packaging for other Macs
+
+## License
+
+MIT, see [LICENSE](LICENSE).
