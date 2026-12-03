@@ -9,6 +9,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if let name = ProcessInfo.processInfo.environment["PU_APPEARANCE"] {
             NSApplication.shared.appearance = NSAppearance(named: name == "light" ? .aqua : .darkAqua)
         }
+        LoginItem.agent.follow(app: Bundle.main.bundleURL)
         model.startBackgroundWork()
     }
 

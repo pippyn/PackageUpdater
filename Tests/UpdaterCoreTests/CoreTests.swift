@@ -309,3 +309,24 @@ private func run(_ day: Int, failed: [String], managers: [String]? = nil) -> Str
     #expect(release("v2.0", extra: assets([image, (signature.0, "https://example.com/x.sig")]))?.package == nil)
     #expect(release("v2.0", extra: assets([(image.0, "file:///tmp/x.dmg"), signature]))?.package == nil)
 }
+
+@Test func opensAtLoginThroughALaunchAgent() throws {
+    let home = FileManager.default.temporaryDirectory.appendingPathComponent("login-\(UUID().uuidString)")
+    defer { try? FileManager.default.removeItem(at: home) }
+    let agent = LoginAgent(home: home, identifier: "test.app")
+    #expect(!agent.enabled)
+    try agent.disable()
+    let gone = home.appendingPathComponent("Old/Package Updater.app")
+    try agent.enable(app: gone)
+    #expect(agent.enabled && agent.target == gone.path)
+    // The old place no longer exists, so the entry moves along with the app
+    let moved = home.appendingPathComponent("Package Updater.app")
+    try FileManager.default.createDirectory(at: moved, withIntermediateDirectories: true)
+    agent.follow(app: moved)
+    #expect(agent.target == moved.path)
+    // While that one exists, another copy leaves the entry alone
+    agent.follow(app: home.appendingPathComponent("Copy.app"))
+    #expect(agent.target == moved.path)
+    try agent.disable()
+    #expect(!agent.enabled)
+}

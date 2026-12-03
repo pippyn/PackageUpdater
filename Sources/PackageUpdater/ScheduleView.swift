@@ -1,23 +1,35 @@
-import ServiceManagement
 import SwiftUI
 import UpdaterCore
 
 @MainActor
 final class LoginItem: ObservableObject {
-    @Published private(set) var enabled = SMAppService.mainApp.status == .enabled
+    @Published private(set) var enabled = false
     @Published private(set) var problem: String?
 
-    func refresh() { enabled = SMAppService.mainApp.status == .enabled }
+    static var agent: LoginAgent {
+        // PU_HOME points the app at a test setup
+        let home = ProcessInfo.processInfo.environment["PU_HOME"] ?? NSHomeDirectory()
+        return LoginAgent(home: URL(fileURLWithPath: home),
+                          identifier: Bundle.main.bundleIdentifier ?? "local.package-updater")
+    }
+
+    init() { refresh() }
+
+    func refresh() { enabled = Self.agent.enabled }
 
     func set(_ on: Bool) {
         problem = nil
+        let app = Bundle.main.bundleURL
         do {
-            if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
+            if !on {
+                try Self.agent.disable()
+            } else if let obstacle = Installer.obstacle(for: app) {
+                problem = obstacle
+            } else {
+                try Self.agent.enable(app: app)
+            }
         } catch {
             problem = "Could not change this: \(error.localizedDescription)"
-        }
-        if SMAppService.mainApp.status == .requiresApproval {
-            problem = "Allow Package Updater in System Settings → General → Login Items."
         }
         refresh()
     }
