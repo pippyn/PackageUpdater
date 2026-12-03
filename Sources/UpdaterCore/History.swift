@@ -11,9 +11,11 @@ public struct HistoryEntry: Decodable, Identifiable, Sendable {
     /// nil for runs saved before failures were recorded
     public let failed: [String]?
     public let log: String?
+    /// nil for runs saved before the included managers were recorded
+    public let managers: [String]?
 
     enum CodingKeys: String, CodingKey {
-        case date, duration, packages, versions, failed, log
+        case date, duration, packages, versions, failed, log, managers
         case totalUpdated = "total_updated"
     }
 
@@ -26,6 +28,7 @@ public struct HistoryEntry: Decodable, Identifiable, Sendable {
         versions = (try? values.decodeIfPresent([String: [String]].self, forKey: .versions)) ?? [:]
         failed = try values.decodeIfPresent([String].self, forKey: .failed)
         log = try values.decodeIfPresent(String.self, forKey: .log)
+        managers = try values.decodeIfPresent([String].self, forKey: .managers)
     }
 
     public func versionText(for package: String) -> String {

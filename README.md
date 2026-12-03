@@ -42,6 +42,7 @@ To try the app against a test setup, set `PU_HOME` and `PU_ENGINE`.
 - [x] Held packages, schedule, notifications
 - [x] Packaging for other Macs
 - [x] Check for a new version of the app
+- [x] Warnings for repeated failures and missed runs, App Store shortcut
 
 ## License
 

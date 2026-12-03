@@ -268,3 +268,31 @@ private func release(_ tag: String, page: String = "https://github.com/pippyn/Pa
     #expect(release("v2.0", page: "https://github.com/pippyn/PackageUpdater/releases/../../../other/repo") == nil)
     #expect(AppRelease.parse(Data("not json".utf8)) == nil)
 }
+
+private func runs(_ lines: [String]) -> [HistoryEntry] {
+    History.parse(Data(lines.joined(separator: "\n").utf8))
+}
+
+private func run(_ day: Int, failed: [String], managers: [String]? = nil) -> String {
+    let list = { (names: [String]) in "[" + names.map { "\"\($0)\"" }.joined(separator: ",") + "]" }
+    let included = managers.map { ",\"managers\":" + list($0) } ?? ""
+    return "{\"date\":\"2026-11-\(String(format: "%02d", day)) 09:00\",\"failed\":\(list(failed))\(included)}"
+}
+
+@Test func warnsAboutAManagerThatKeepsFailing() {
+    // Oldest first, as the file is written
+    let history = runs([run(20, failed: []), run(21, failed: ["pip", "gem"]), run(22, failed: ["pip"]),
+                        run(23, failed: [], managers: ["brew"]), run(24, failed: ["pip", "gem"])])
+    let found = RunWarning.find(in: history, managers: ["brew", "pip", "gem"],
+                                now: at("2026-11-25T09:00"), calendar: utc())
+    #expect(found == [.failing(manager: "pip", runs: 3)])
+    #expect(found.first?.message == "pip failed in the last 3 runs")
+    #expect(RunWarning.find(in: history, managers: ["brew"], now: at("2026-11-25T09:00"), calendar: utc()).isEmpty)
+}
+
+@Test func warnsAfterAWeekWithoutRuns() {
+    let history = runs([run(20, failed: [])])
+    #expect(RunWarning.find(in: history, managers: [], now: at("2026-11-27T08:59"), calendar: utc()).isEmpty)
+    #expect(RunWarning.find(in: history, managers: [], now: at("2026-11-27T09:00"), calendar: utc()) == [.stale(days: 7)])
+    #expect(RunWarning.find(in: [], managers: ["pip"], now: at("2026-11-27T09:00"), calendar: utc()).isEmpty)
+}

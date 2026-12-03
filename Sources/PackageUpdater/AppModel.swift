@@ -31,6 +31,7 @@ final class AppModel: ObservableObject {
     @Published private(set) var managers: [Manager] = []
     @Published private(set) var history: [HistoryEntry] = []
     @Published private(set) var statistics = Statistics([])
+    @Published private(set) var warnings: [RunWarning] = []
     @Published var page: Page = .dashboard
     @Published private(set) var holds: [Hold] = []
     @Published private(set) var holdProblem: String?
@@ -55,7 +56,10 @@ final class AppModel: ObservableObject {
     /// Set by the menu bar icon, which exists as long as the app does
     var openWindow: () -> Void = {}
     @Published var excluded: Set<String> {
-        didSet { UserDefaults.standard.set(Array(excluded), forKey: "excludedManagers") }
+        didSet {
+            UserDefaults.standard.set(Array(excluded), forKey: "excludedManagers")
+            findWarnings()
+        }
     }
 
     private let paths: EnginePaths
@@ -115,6 +119,8 @@ final class AppModel: ObservableObject {
                 MainActor.assumeIsolated {
                     self?.runIfDue()
                     self?.updates.checkIfDue()
+                    // A week without runs passes without anything else changing
+                    self?.findWarnings()
                 }
             }
         wake = NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didWakeNotification)
@@ -203,7 +209,17 @@ final class AppModel: ObservableObject {
         managers = Manager.installed(script: script, environment: environment)
         pending = PendingGroup.load(from: paths.pending)
         holds = Holds.load(paths.holds)
+        findWarnings()
         reloadHistory()
+    }
+
+    private func findWarnings() {
+        let found = RunWarning.find(in: history, managers: selected.map(\.id), now: Date())
+        if found != warnings { warnings = found }
+    }
+
+    func openAppStoreUpdates() {
+        if let url = URL(string: "macappstore://showUpdatesPage") { NSWorkspace.shared.open(url) }
     }
 
     /// The history can grow large, so it is read in the background and only
@@ -223,6 +239,7 @@ final class AppModel: ObservableObject {
             }.value
             self?.history = entries
             self?.statistics = statistics
+            self?.findWarnings()
         }
     }
 

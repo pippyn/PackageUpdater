@@ -60,7 +60,8 @@ struct MenuIcon: View {
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
-        Image(systemName: model.isRunning ? "arrow.triangle.2.circlepath.circle.fill" : "arrow.triangle.2.circlepath")
+        Image(systemName: model.isRunning ? "arrow.triangle.2.circlepath.circle.fill"
+              : model.warnings.isEmpty ? "arrow.triangle.2.circlepath" : "exclamationmark.triangle")
             .onAppear { model.openWindow = { openWindow(id: "main") } }
         if model.waitingCount > 0 { Text("\(model.waitingCount)") }
     }
@@ -75,6 +76,7 @@ struct MenuContent: View {
         if model.schedule.enabled, let next = model.schedule.next(after: Date()) {
             Text("Next run \(next.formatted(date: .abbreviated, time: .shortened))")
         }
+        ForEach(model.warnings) { Text("⚠️ \($0.message)") }
         Divider()
         if model.isRunning {
             Button("Stop") { model.stop() }

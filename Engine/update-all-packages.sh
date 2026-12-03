@@ -1258,8 +1258,13 @@ if ! $DRY_RUN; then
         FAILED_JSON="${FAILED_JSON:+$FAILED_JSON,}\"$manager\""
     done
 
+    MANAGERS_JSON=""
+    for manager in "${MANAGERS[@]}"; do
+        MANAGERS_JSON="${MANAGERS_JSON:+$MANAGERS_JSON,}\"$manager\""
+    done
+
     # Append to history file (one JSON object per line for easy parsing)
-    echo "{\"date\":\"$(date '+%Y-%m-%d %H:%M')\",\"duration\":\"${DURATION_STR}\",\"total_updated\":${TOTAL_UPDATED},\"packages\":[${PACKAGES_JSON}],\"versions\":{${VERSIONS_JSON}},\"failed\":[${FAILED_JSON}],\"log\":\"$(basename "$RUN_LOG")\"}" >> "$HISTORY_FILE"
+    echo "{\"date\":\"$(date '+%Y-%m-%d %H:%M')\",\"duration\":\"${DURATION_STR}\",\"total_updated\":${TOTAL_UPDATED},\"packages\":[${PACKAGES_JSON}],\"versions\":{${VERSIONS_JSON}},\"failed\":[${FAILED_JSON}],\"managers\":[${MANAGERS_JSON}],\"log\":\"$(basename "$RUN_LOG")\"}" >> "$HISTORY_FILE"
 
     # Keep only the newest entries
     if [ -f "$HISTORY_FILE" ]; then

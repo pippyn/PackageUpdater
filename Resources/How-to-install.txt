@@ -33,6 +33,8 @@ switch this off on the Schedule page.
 Automatic updates
 -----------------
 On the Schedule page, switch on "Update on a schedule" and "Open at login".
+The dashboard and menu bar icon warn you when a package manager keeps failing
+or nothing has run for a week.
 
 What it does not do
 -------------------

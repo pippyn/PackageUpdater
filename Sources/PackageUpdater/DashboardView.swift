@@ -9,6 +9,9 @@ struct DashboardView: View {
             if let release = model.updates.available {
                 NewVersionBanner(release: release, download: model.updates.openDownload)
             }
+            if !model.warnings.isEmpty {
+                WarningsCard(warnings: model.warnings) { model.page = .history }
+            }
             HeroCard(model: model)
             HStack(alignment: .top, spacing: 16) {
                 ScrollView {
@@ -40,6 +43,23 @@ struct NewVersionBanner: View {
             Spacer()
             Button("Download…", action: download)
                 .help("Opens the release page on GitHub")
+        }
+        .card(padding: 12)
+    }
+}
+
+struct WarningsCard: View {
+    let warnings: [RunWarning]
+    let showHistory: () -> Void
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "exclamationmark.triangle.fill").font(.title3).foregroundStyle(.orange)
+            VStack(alignment: .leading, spacing: 3) {
+                ForEach(warnings) { Text($0.message).fontWeight(.semibold) }
+            }
+            Spacer()
+            Button("Show History", action: showHistory)
         }
         .card(padding: 12)
     }
@@ -225,10 +245,22 @@ struct WaitingCard: View {
                             .font(.callout).foregroundStyle(.orange)
                     }
                     ForEach(group.items) { item in row(item, in: group.id) }
+                    if group.id == "mas" { appStoreHelp }
                 }
             }
         }
         .card()
+    }
+
+    private var appStoreHelp: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Button("Open App Store", systemImage: "arrow.up.forward.app") { model.openAppStoreUpdates() }
+                .controlSize(.small)
+            Text("To have macOS install these itself, switch on Automatic Updates in App Store → Settings.")
+                .font(.caption).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.leading, 28)
     }
 
     private func row(_ item: PendingGroup.Item, in group: String) -> some View {

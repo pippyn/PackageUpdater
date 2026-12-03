@@ -78,6 +78,7 @@ class UpdaterTest(unittest.TestCase):
     def test_run_without_updates_is_valid_json(self):
         self.assertEqual(self.box.run("--only", "macos").returncode, 0)
         self.assertEqual(self.box.history()[-1]["total_updated"], 0)
+        self.assertEqual(self.box.history()[-1]["managers"], ["macos"])
 
     def test_only_successful_upgrades_are_recorded(self):
         result = self.box.run(FAIL="brew-upgrade pip-My_Lib gem")
