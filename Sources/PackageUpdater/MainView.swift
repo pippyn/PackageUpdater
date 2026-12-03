@@ -2,6 +2,7 @@ import SwiftUI
 
 struct MainView: View {
     @ObservedObject var model: AppModel
+    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         NavigationSplitView {
@@ -30,6 +31,8 @@ struct MainView: View {
             .toolbar { if model.page != .dashboard { RunButtons(model: model) } }
         }
         .tint(Theme.accent)
+        // Needed to bring the window back when the menu bar icon is hidden
+        .onAppear { model.openWindow = { openWindow(id: "main") } }
         .frame(minWidth: 960, minHeight: 580)
         // A scheduled or Terminal run may have finished since the last look
         .onChange(of: model.page) { model.reload() }

@@ -4,12 +4,18 @@ import SwiftUI
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let model = AppModel()
 
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        Presence.applyDockIcon()
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         // For looking at both appearances in a test setup
         if let name = ProcessInfo.processInfo.environment["PU_APPEARANCE"] {
             NSApplication.shared.appearance = NSAppearance(named: name == "light" ? .aqua : .darkAqua)
         }
         LoginItem.agent.follow(app: Bundle.main.bundleURL)
+        // SwiftUI may have reset this while it finished starting
+        Presence.applyDockIcon()
         model.startBackgroundWork()
     }
 
@@ -32,6 +38,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 @main
 struct PackageUpdaterApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
+    @AppStorage(Presence.menuIconKey) private var menuIcon = true
 
     var body: some Scene {
         Window("Package Updater", id: "main") {
@@ -48,7 +55,10 @@ struct PackageUpdaterApp: App {
             }
         }
 
-        MenuBarExtra {
+        MenuBarExtra(isInserted: Binding(get: { menuIcon }, set: { shown in
+            menuIcon = shown
+            Presence.applyDockIcon()
+        })) {
             MenuContent(model: delegate.model)
         } label: {
             MenuIcon(model: delegate.model)

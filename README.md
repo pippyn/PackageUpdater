@@ -48,6 +48,7 @@ To try the app against a test setup, set `PU_HOME` and `PU_ENGINE`.
 - [x] Check for a new version of the app
 - [x] Warnings for repeated failures and missed runs, App Store shortcut
 - [x] The app installs its own updates
+- [x] Menu bar and Dock icons can be hidden
 
 ## License
 

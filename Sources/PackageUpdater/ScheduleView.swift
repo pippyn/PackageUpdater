@@ -86,6 +86,7 @@ struct ScheduleView: View {
                 Toggle("Open at login", isOn: Binding(get: { login.enabled }, set: { login.set($0) }))
                 if let problem = login.problem { Text(problem).foregroundStyle(.orange) }
             }
+            IconSettings()
             Section("Notifications") {
                 Toggle("Notify when a run finishes in the background", isOn: $model.notifies)
                 if model.notificationsRefused {
