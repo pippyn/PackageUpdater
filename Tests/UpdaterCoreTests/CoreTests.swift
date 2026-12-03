@@ -36,6 +36,8 @@ import Testing
 @Test func findsInstalledManagers() {
     let found = Manager.installed(searchPath: "/a:/b") { ["/b/brew", "/a/pip3"].contains($0) }
     #expect(found.map(\.id) == ["brew", "pip"])
+    let bare = Manager.installed(searchPath: "/usr/bin") { _ in true }
+    #expect(!bare.map(\.id).contains("pip") && !bare.map(\.id).contains("gem"))
 }
 
 @Test func addsUsualFoldersToAShortPath() {

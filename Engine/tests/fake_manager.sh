@@ -59,6 +59,7 @@ case "$me $1 $2" in
             [ "$prev" = "-c" ] && cp "$arg" "$HOME/constraints"
             prev=$arg
         done
+        fails pip-managed && { echo "error: externally-managed-environment"; exit 1; }
         fails "pip-${!#}" && { echo "ERROR: no matching distribution"; exit 1; } ;;
     "gem outdated "*) echo "rdoc.rb:68: warning: already initialized constant" >&2
         printf 'rake (1.0 < 2.0)\nrack (1.0 < 2.0)\n' ;;

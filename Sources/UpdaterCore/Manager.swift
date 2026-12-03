@@ -22,7 +22,10 @@ public struct Manager: Identifiable, Hashable, Sendable {
                                  isExecutable: (String) -> Bool = FileManager.default.isExecutableFile) -> [Manager] {
         let directories = searchPath.split(separator: ":")
         return all.filter { manager in
-            directories.contains { isExecutable("\($0)/\(manager.command)") }
+            guard let found = directories.map({ "\($0)/\(manager.command)" }).first(where: isExecutable)
+            else { return false }
+            // As in the engine: macOS's own pip3 and gem cannot be used
+            return found != "/usr/bin/pip3" && found != "/usr/bin/gem"
         }
     }
 }

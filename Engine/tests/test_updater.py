@@ -7,7 +7,7 @@ import subprocess
 import time
 import unittest
 
-from helpers import FAKES, Sandbox
+from helpers import FAKES, SCRIPT, Sandbox
 
 
 class UpdaterTest(unittest.TestCase):
@@ -29,6 +29,36 @@ class UpdaterTest(unittest.TestCase):
         self.assertFalse([c for c in self.box.calls() if c.startswith("terminal-notifier")])
         self.box.run("--only", "brew")
         self.assertTrue([c for c in self.box.calls() if c.startswith("terminal-notifier")])
+
+    def test_a_python_that_refuses_pip_is_not_a_failure(self):
+        self.assertEqual(self.box.run("--only", "pip", FAIL="pip-managed").returncode, 0)
+        self.assertEqual(self.box.history()[-1]["failed"], [])
+        self.assertEqual(self.packages(), [])
+        waiting = self.box.pending("pip")
+        self.assertTrue(waiting[0].startswith("!Not installed"))
+        self.assertEqual(len(waiting), 3)
+        self.assertEqual(len([c for c in self.box.calls() if c.startswith("pip3 install")]), 1)
+
+    def test_timeout_works_without_the_system_command(self):
+        text = SCRIPT.read_text()
+        block = text[text.index("# >>> TIMEOUT"):text.index("# <<< TIMEOUT")]
+        fallback = block.replace("if ! command -v timeout >/dev/null 2>&1; then", "if true; then")
+        def run(command):
+            return subprocess.run(["/bin/bash", "-c", fallback + command], capture_output=True, text=True)
+        self.assertEqual(run("timeout 5 echo 'a b'").stdout, "a b\n")
+        self.assertEqual(run("timeout 5 false").returncode, 1)
+        started = time.monotonic()
+        self.assertNotEqual(run("timeout 1 sleep 20").returncode, 0)
+        self.assertLess(time.monotonic() - started, 10)
+
+    def test_macos_own_pip_and_gem_are_left_alone(self):
+        text = SCRIPT.read_text()
+        start = text.index("usable() {")
+        function = text[start:text.index("\n}\n", start) + 3]
+        for name, path, expected in (("pip3", "/usr/bin", 1), ("gem", "/usr/bin", 1),
+                                     ("gem", str(self.box.bin), 0), ("nothing-here", "/usr/bin", 1)):
+            result = subprocess.run(["/bin/bash", "-c", f"{function}\nPATH={path}; usable {name}"])
+            self.assertEqual(result.returncode, expected, (name, path))
 
     def test_successful_run_is_recorded(self):
         self.assertEqual(self.box.run().returncode, 0)

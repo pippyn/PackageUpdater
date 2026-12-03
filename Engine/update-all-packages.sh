@@ -8,6 +8,8 @@
 # The last directory listed here ends up first in PATH.
 for dir in \
     "$(ls -d "$HOME"/.nvm/versions/node/*/bin 2>/dev/null | sort -V | tail -1)" \
+    "$(ls -d /usr/local/lib/ruby/gems/*/bin 2>/dev/null | sort -V | tail -1)" \
+    /usr/local/opt/ruby/bin \
     /opt/homebrew/sbin \
     /opt/homebrew/bin \
     "$(ls -d /opt/homebrew/lib/ruby/gems/*/bin 2>/dev/null | sort -V | tail -1)" \
@@ -16,6 +18,24 @@ for dir in \
 done
 export PATH
 # <<< PATH
+
+# >>> TIMEOUT
+# Not every macOS version has a "timeout" command; Perl can do the same
+if ! command -v timeout >/dev/null 2>&1; then
+    timeout() { /usr/bin/perl -e 'alarm shift @ARGV; exec @ARGV or exit 127' "$@"; }
+fi
+# <<< TIMEOUT
+
+# True when a command can be used. macOS's own pip3 and gem cannot: on a Mac
+# without developer tools pip3 only asks to install them, and updating the
+# system's gems needs an administrator.
+usable() {
+    local path
+    path=$(command -v "$1") || return 1
+    case $path in
+        /usr/bin/pip3|/usr/bin/gem) return 1 ;;
+    esac
+}
 
 # Without a UTF-8 locale (schedule, dashboard) the spinner prints broken characters
 export LANG="${LANG:-en_US.UTF-8}"
@@ -294,11 +314,14 @@ yarn_versions() {
 
 pnpm_versions() {
     (set -o pipefail
-     timeout 60 pnpm list -g --depth=0 --json 2>/dev/null | /usr/bin/python3 -I -c '
-import json, sys
-for project in json.load(sys.stdin):
-    for name, info in project.get("dependencies", {}).items():
-        print(name, info.get("version", ""))')
+     # JavaScript for Automation reads the JSON; every Mac has it
+     timeout 60 pnpm list -g --depth=0 --json 2>/dev/null | /usr/bin/osascript -l JavaScript -e '
+ObjC.import("Foundation")
+const data = $.NSFileHandle.fileHandleWithStandardInput.readDataToEndOfFile
+JSON.parse($.NSString.alloc.initWithDataEncoding(data, $.NSUTF8StringEncoding).js)
+    .flatMap(project => Object.entries(project.dependencies || {}))
+    .map(([name, info]) => name + " " + (info.version || ""))
+    .join("\n")' | sed '/^$/d')
 }
 
 pipx_versions() {
@@ -501,8 +524,8 @@ unpin_temporary() {
 declare -a ALL_MANAGERS=()
 command -v brew &>/dev/null && ALL_MANAGERS+=("brew")
 command -v mas &>/dev/null && ALL_MANAGERS+=("mas")
-command -v pip3 &>/dev/null && ALL_MANAGERS+=("pip")
-command -v gem &>/dev/null && ALL_MANAGERS+=("gem")
+usable pip3 && ALL_MANAGERS+=("pip")
+usable gem && ALL_MANAGERS+=("gem")
 command -v npm &>/dev/null && ALL_MANAGERS+=("npm")
 command -v yarn &>/dev/null && ALL_MANAGERS+=("yarn")
 command -v pnpm &>/dev/null && ALL_MANAGERS+=("pnpm")
@@ -601,7 +624,7 @@ if command -v mas &>/dev/null; then
     CHECK_PIDS+=($!)
 fi
 
-if command -v pip3 &>/dev/null; then
+if usable pip3; then
     (
         if timeout 60 pip3 list --outdated 2>"$TEMP_DIR/pip_err" > "$TEMP_DIR/pip_raw"; then
             tail -n +3 "$TEMP_DIR/pip_raw" | awk '{print $1}' | grep -Ev '^(pip|wheel|setuptools)$' > "$TEMP_DIR/pip_outdated"
@@ -771,7 +794,11 @@ if [[ " ${MANAGERS[*]} " =~ " mas " ]]; then
             status_update "Would upgrade $MAS_COUNT apps:"
         elif ! $INTERACTIVE || [ ! -t 0 ]; then
             # Upgrading needs a password, which only a Terminal can ask for
-            status_update "$MAS_COUNT apps have updates (run 'update' in Terminal to install)"
+            if [ -n "$PACKAGE_UPDATER_APP" ]; then
+                status_update "$MAS_COUNT apps have updates (install them in the App Store app)"
+            else
+                status_update "$MAS_COUNT apps have updates (run 'update' in Terminal to install)"
+            fi
         else
             status_update "Upgrading $MAS_COUNT apps..."
         fi
@@ -838,6 +865,7 @@ if [[ " ${MANAGERS[*]} " =~ " pip " ]]; then
         else
             PIP_DONE=0
             PIP_LEFT=""
+            PIP_MANAGED=false
             while read -r pkg; do
                 start_spinner "Installing updates"
                 PIP_OUTPUT=$(pip3 install -U -q "${PIP_ARGS[@]}" "$pkg" 2>&1 </dev/null)
@@ -847,13 +875,25 @@ if [[ " ${MANAGERS[*]} " =~ " pip " ]]; then
                     PIP_NEW=$(pip3 show "$pkg" 2>/dev/null </dev/null | sed -n 's/^Version: //p')
                     record_update "pip" "$pkg" "$(echo "$PIP_PENDING" | awk -F'\t' -v n="$pkg" '$1 == n {print $2}')" "$PIP_NEW"
                     PIP_DONE=$((PIP_DONE + 1))
+                elif [[ "$PIP_OUTPUT" == *externally-managed-environment* ]]; then
+                    # Homebrew's Python refuses this for every package; that is
+                    # a setting of this Mac, not a failed update
+                    PIP_MANAGED=true
+                    break
                 else
                     PIP_LEFT="${PIP_LEFT:+$PIP_LEFT$NL}$pkg"
                     fail pip "pip" "Could not upgrade $pkg" "$PIP_OUTPUT"
                 fi
             done <<< "$PIP_OUTDATED"
             [ $PIP_DONE -gt 0 ] && add_summary "pip: $PIP_DONE packages"
-            set_pending pip "$(only_names "$PIP_PENDING" "$PIP_LEFT")"
+            if $PIP_MANAGED; then
+                PIP_NOTE="Not installed: this Python does not allow pip to change its packages"
+                status_update "$PIP_NOTE"
+                set_pending pip "!$PIP_NOTE$NL$PIP_PENDING"
+                add_summary "pip: $PIP_COUNT packages need manual install"
+            else
+                set_pending pip "$(only_names "$PIP_PENDING" "$PIP_LEFT")"
+            fi
         fi
     else
         status_ok "Up to date"

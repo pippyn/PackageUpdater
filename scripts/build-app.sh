@@ -1,9 +1,12 @@
 #!/bin/bash
-# Builds "build/Package Updater.app" for this Mac's processor, signed for local use.
+# Builds "build/Package Updater.app", signed for local use.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-swift build -c release
-binary="$(swift build -c release --show-bin-path)/PackageUpdater"
+# UNIVERSAL=1 builds for both Apple silicon and Intel Macs
+flags=(-c release)
+[ -z "${UNIVERSAL:-}" ] || flags+=(--arch arm64 --arch x86_64)
+swift build "${flags[@]}"
+binary="$(swift build "${flags[@]}" --show-bin-path)/PackageUpdater"
 app="${APP:-build/Package Updater.app}"
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"

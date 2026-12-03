@@ -11,6 +11,14 @@ Needs the Swift toolchain (Xcode or its Command Line Tools) and macOS 14 or late
     scripts/build-app.sh
     open "build/Package Updater.app"
 
+## Share
+
+    scripts/package.sh
+
+This makes `dist/PackageUpdater-<version>.dmg` for Apple silicon and Intel Macs,
+with install notes inside. The app is signed for local use only, so macOS asks
+each person to allow it the first time.
+
 ## Test
 
     scripts/test.sh
@@ -23,4 +31,4 @@ To try the app against a test setup, set `PU_HOME` and `PU_ENGINE`.
 - [x] Menu bar icon, Run, Check, Stop, live output, waiting updates
 - [x] History and statistics
 - [x] Held packages, schedule, notifications
-- [ ] Packaging for other Macs
+- [x] Packaging for other Macs

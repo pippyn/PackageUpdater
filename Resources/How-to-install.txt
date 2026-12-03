@@ -1,0 +1,46 @@
+Package Updater
+===============
+
+Updates the packages on your Mac: Homebrew, pip, RubyGems, npm, yarn, pnpm and
+pipx. It also lists App Store and macOS updates.
+
+Needs macOS 14 or later. Built for Apple silicon and Intel Macs.
+
+Install
+-------
+1. Drag "Package Updater" onto the Applications folder.
+2. Open it. macOS refuses the first time, because Apple has not checked the app.
+     macOS 15 or later: open System Settings > Privacy & Security, scroll down
+       and click "Open Anyway" next to Package Updater.
+     macOS 14: right-click the app, choose Open, then Open again.
+   Only do this if you got the app from someone you trust.
+
+First use
+---------
+- Click Check first. It installs nothing and shows what would be updated.
+- Run Updates upgrades everything for the ticked package managers. Untick a
+  manager, or hold back a package, to keep it as it is.
+- Only tools that are already on your Mac appear. For Homebrew packages,
+  install Homebrew from https://brew.sh. To see App Store updates, also run
+  "brew install mas" in Terminal.
+
+Automatic updates
+-----------------
+On the Schedule page, switch on "Update on a schedule" and "Open at login".
+
+What it does not do
+-------------------
+- It never asks for your password, so an upgrade that needs one fails.
+- App Store and macOS updates are only listed. Install them in the App Store
+  app or in System Settings.
+- It leaves the pip and gem that come with macOS alone.
+
+Where it keeps things
+---------------------
+History and logs: ~/.local/logs
+Held packages:    ~/.config/update-packages/held.txt
+
+Remove
+------
+Switch off "Open at login", quit the app and move it to the Bin. Delete the
+folders above if you no longer want the history.
