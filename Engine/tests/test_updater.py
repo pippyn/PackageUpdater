@@ -60,6 +60,13 @@ class UpdaterTest(unittest.TestCase):
             result = subprocess.run(["/bin/bash", "-c", f"{function}\nPATH={path}; usable {name}"])
             self.assertEqual(result.returncode, expected, (name, path))
 
+    def test_managers_can_be_listed_without_running_anything(self):
+        result = self.box.run("--list-managers")
+        self.assertEqual(result.returncode, 0)
+        self.assertEqual(result.stdout.decode().split(),
+                         ["brew", "mas", "pip", "gem", "npm", "yarn", "pnpm", "pipx", "macos"])
+        self.assertFalse((self.box.home / "calls.log").exists())
+
     def test_successful_run_is_recorded(self):
         self.assertEqual(self.box.run().returncode, 0)
         entry = self.box.history()[-1]

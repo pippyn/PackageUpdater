@@ -37,6 +37,28 @@ usable() {
     esac
 }
 
+# Sets ALL_MANAGERS to the package managers this Mac has
+declare -a ALL_MANAGERS=()
+detect_managers() {
+    ALL_MANAGERS=()
+    command -v brew &>/dev/null && ALL_MANAGERS+=("brew")
+    command -v mas &>/dev/null && ALL_MANAGERS+=("mas")
+    usable pip3 && ALL_MANAGERS+=("pip")
+    usable gem && ALL_MANAGERS+=("gem")
+    command -v npm &>/dev/null && ALL_MANAGERS+=("npm")
+    command -v yarn &>/dev/null && ALL_MANAGERS+=("yarn")
+    command -v pnpm &>/dev/null && ALL_MANAGERS+=("pnpm")
+    command -v pipx &>/dev/null && ALL_MANAGERS+=("pipx")
+    command -v softwareupdate &>/dev/null && ALL_MANAGERS+=("macos")
+}
+
+# The app asks which managers there are, so both look in the same places
+if [ "$1" = "--list-managers" ]; then
+    detect_managers
+    printf '%s\n' "${ALL_MANAGERS[@]}"
+    exit 0
+fi
+
 # Without a UTF-8 locale (schedule, dashboard) the spinner prints broken characters
 export LANG="${LANG:-en_US.UTF-8}"
 
@@ -521,16 +543,7 @@ unpin_temporary() {
 }
 
 # Detect available package managers
-declare -a ALL_MANAGERS=()
-command -v brew &>/dev/null && ALL_MANAGERS+=("brew")
-command -v mas &>/dev/null && ALL_MANAGERS+=("mas")
-usable pip3 && ALL_MANAGERS+=("pip")
-usable gem && ALL_MANAGERS+=("gem")
-command -v npm &>/dev/null && ALL_MANAGERS+=("npm")
-command -v yarn &>/dev/null && ALL_MANAGERS+=("yarn")
-command -v pnpm &>/dev/null && ALL_MANAGERS+=("pnpm")
-command -v pipx &>/dev/null && ALL_MANAGERS+=("pipx")
-command -v softwareupdate &>/dev/null && ALL_MANAGERS+=("macos")
+detect_managers
 
 # Filter managers if --only is specified
 declare -a MANAGERS=()

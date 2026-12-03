@@ -173,7 +173,7 @@ final class AppModel: ObservableObject {
     }
 
     func reload() {
-        managers = Manager.installed(searchPath: environment["PATH"] ?? "")
+        managers = Manager.installed(script: script, environment: environment)
         pending = PendingGroup.load(from: paths.pending)
         holds = Holds.load(paths.holds)
         reloadHistory()

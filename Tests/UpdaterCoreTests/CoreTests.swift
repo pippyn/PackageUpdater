@@ -33,11 +33,27 @@ import Testing
     #expect(groups[1].items.isEmpty && groups[1].note == "Could not check")
 }
 
-@Test func findsInstalledManagers() {
-    let found = Manager.installed(searchPath: "/a:/b") { ["/b/brew", "/a/pip3"].contains($0) }
-    #expect(found.map(\.id) == ["brew", "pip"])
-    let bare = Manager.installed(searchPath: "/usr/bin") { _ in true }
-    #expect(!bare.map(\.id).contains("pip") && !bare.map(\.id).contains("gem"))
+@Test func listsTheManagersTheEngineNames() {
+    #expect(Manager.listed("pip\nbrew\nunknown\n").map(\.id) == ["brew", "pip"])
+}
+
+/// The app starts with the short PATH of Finder; tools installed through nvm
+/// are only found because the engine looks for them.
+@Test func asksTheEngineWhichManagersThereAre() throws {
+    let script = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+        .appendingPathComponent("../../Engine/update-all-packages.sh").standardized
+    let home = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    let node = home.appendingPathComponent(".nvm/versions/node/v1.0.0/bin")
+    try FileManager.default.createDirectory(at: node, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: home) }
+    for name in ["yarn", "pnpm"] {
+        let tool = node.appendingPathComponent(name)
+        try "#!/bin/sh\n".write(to: tool, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: tool.path)
+    }
+    let found = Manager.installed(script: script, environment: ["HOME": home.path, "PATH": "/usr/bin:/bin:/usr/sbin"])
+    #expect(found.map(\.id).contains("yarn") && found.map(\.id).contains("pnpm"))
+    #expect(found.map(\.id).contains("macos"))
 }
 
 @Test func addsUsualFoldersToAShortPath() {
