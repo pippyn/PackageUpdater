@@ -10,6 +10,11 @@ public struct EnginePaths: Sendable {
     public var pending: URL { logs.appendingPathComponent("pending") }
     public var history: URL { logs.appendingPathComponent("package-updates-history.json") }
     public var runLogs: URL { logs.appendingPathComponent("update-runs") }
+    public var holds: URL { home.appendingPathComponent(".config/update-packages/held.txt") }
+    /// The weekday job some setups have that runs the engine without the app
+    public var terminalSchedule: URL {
+        home.appendingPathComponent("Library/LaunchAgents/com.user.update-packages.plist")
+    }
 
     /// Apps started from Finder get a very short PATH, so add the usual places.
     /// The engine itself puts Homebrew, nvm and Homebrew's Ruby in front.

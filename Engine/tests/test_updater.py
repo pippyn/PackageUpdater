@@ -24,6 +24,12 @@ class UpdaterTest(unittest.TestCase):
                                    env=self.box.env(), capture_output=True, text=True)
             self.assertEqual(found.stdout.strip(), str(self.box.bin / name))
 
+    def test_app_runs_send_no_notification_of_their_own(self):
+        self.assertEqual(self.box.run("--only", "brew", PACKAGE_UPDATER_APP="1").returncode, 0)
+        self.assertFalse([c for c in self.box.calls() if c.startswith("terminal-notifier")])
+        self.box.run("--only", "brew")
+        self.assertTrue([c for c in self.box.calls() if c.startswith("terminal-notifier")])
+
     def test_successful_run_is_recorded(self):
         self.assertEqual(self.box.run().returncode, 0)
         entry = self.box.history()[-1]

@@ -159,3 +159,71 @@ not json
     #expect(result.runs == 100_000)
     #expect(Date().timeIntervalSince(start) < 20)
 }
+
+@Test func savesHoldsInTheEnginesFormat() throws {
+    let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + "/held.txt")
+    defer { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
+    #expect(Holds.load(file).isEmpty)
+    var holds = Holds.adding(try #require(Hold(manager: "pip", name: " My_Lib ")), to: [])
+    holds = Holds.adding(try #require(Hold(manager: "brew", name: "openssl@4")), to: holds)
+    holds = Holds.adding(holds[0], to: holds)
+    try Holds.save(holds, to: file)
+    #expect(try String(contentsOf: file, encoding: .utf8) == "brew:openssl@4\npip:My_Lib\n")
+    #expect(Holds.load(file) == holds)
+    #expect(holds[1].covers(manager: "pip", name: "my.lib"))
+    #expect(!holds[0].covers(manager: "brew", name: "OpenSSL@4"))
+}
+
+@Test func refusesUnusableHolds() {
+    for (manager, name) in [("yarn", "a"), ("brew", ""), ("brew", "--force"), ("brew", "a\nbrew:b"),
+                            ("brew", String(repeating: "a", count: 101))] {
+        #expect(Hold(manager: manager, name: name) == nil)
+    }
+}
+
+private func utc() -> Calendar {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = TimeZone(identifier: "UTC")!
+    return calendar
+}
+
+private func at(_ text: String) -> Date { ISO8601DateFormatter().date(from: text + ":00Z")! }
+
+@Test func plansRunsOnWeekdays() {
+    let schedule = Schedule(enabled: true, hour: 9, minute: 0, weekdaysOnly: true)
+    // 4 December 2026 is a Friday
+    #expect(schedule.next(after: at("2026-12-04T08:59"), calendar: utc()) == at("2026-12-04T09:00"))
+    #expect(schedule.next(after: at("2026-12-04T09:00"), calendar: utc()) == at("2026-12-07T09:00"))
+    #expect(schedule.latest(atOrBefore: at("2026-12-06T12:00"), calendar: utc()) == at("2026-12-04T09:00"))
+    var daily = schedule
+    daily.weekdaysOnly = false
+    #expect(daily.next(after: at("2026-12-04T09:00"), calendar: utc()) == at("2026-12-05T09:00"))
+}
+
+@Test func runsOnceForMissedTimes() {
+    var schedule = Schedule(enabled: true)
+    let handled = at("2026-12-01T09:00")
+    #expect(!schedule.isDue(handled: handled, now: at("2026-12-02T08:59"), calendar: utc()))
+    #expect(schedule.isDue(handled: handled, now: at("2026-12-04T15:00"), calendar: utc()))
+    #expect(!schedule.isDue(handled: at("2026-12-04T15:00"), now: at("2026-12-06T15:00"), calendar: utc()))
+    schedule.enabled = false
+    #expect(!schedule.isDue(handled: handled, now: at("2026-12-04T15:00"), calendar: utc()))
+}
+
+@Test func skipsTheHourTheClocksSkip() {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = TimeZone(identifier: "Europe/Amsterdam")!
+    let schedule = Schedule(enabled: true, hour: 2, minute: 30, weekdaysOnly: false)
+    // 28 March 2027 has no 02:30 in Amsterdam; a run is still planned that day
+    let next = schedule.next(after: at("2027-03-27T12:00"), calendar: calendar)
+    #expect(next != nil && next! < at("2027-03-28T12:00"))
+}
+
+@Test func describesARun() {
+    let entry = History.parse(Data(#"{"date":"d","total_updated":1,"failed":["pip"]}"#.utf8)).first
+    #expect(RunSummary.message(check: false, exitCode: 1, entry: entry, waiting: 2)
+            == "Failed: pip. 1 package updated. 2 updates waiting.")
+    #expect(RunSummary.message(check: false, exitCode: 0, entry: nil, waiting: 0) == "All packages up to date.")
+    #expect(RunSummary.message(check: true, exitCode: 0, entry: nil, waiting: 1) == "1 update waiting.")
+    #expect(RunSummary.message(check: false, exitCode: 75, entry: nil, waiting: 0).hasPrefix("Skipped"))
+}

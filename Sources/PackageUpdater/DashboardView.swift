@@ -10,6 +10,7 @@ struct DashboardView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     managers
                     waiting
+                    HoldsView(model: model)
                 }
                 .padding()
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -62,6 +63,14 @@ struct DashboardView: View {
                                 Spacer()
                                 if !item.to.isEmpty {
                                     Text("\(item.from) → \(item.to)").font(.caption.monospaced()).foregroundStyle(.secondary)
+                                }
+                                if model.isHeld(manager: group.id, name: item.name) {
+                                    Text("Held").font(.caption).foregroundStyle(.orange)
+                                } else if let hold = Hold(manager: group.id, name: item.name) {
+                                    Button("Hold back", systemImage: "pause.circle") { model.hold(hold) }
+                                        .labelStyle(.iconOnly).buttonStyle(.borderless)
+                                        .help("Never upgrade \(item.name)")
+                                        .disabled(model.isRunning)
                                 }
                             }
                         }

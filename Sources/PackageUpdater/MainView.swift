@@ -15,6 +15,7 @@ struct MainView: View {
                 case .dashboard: DashboardView(model: model)
                 case .history: HistoryView(model: model)
                 case .statistics: StatisticsView(statistics: model.statistics)
+                case .schedule: ScheduleView(model: model)
                 }
             }
             .navigationTitle(model.page.rawValue)

@@ -4,6 +4,10 @@ import SwiftUI
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let model = AppModel()
 
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        model.startBackgroundWork()
+    }
+
     // Closing the window leaves the menu bar icon, and any run, going
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 
@@ -40,34 +44,33 @@ struct PackageUpdaterApp: App {
 
 struct MenuIcon: View {
     @ObservedObject var model: AppModel
+    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         Image(systemName: model.isRunning ? "arrow.triangle.2.circlepath.circle.fill" : "arrow.triangle.2.circlepath")
+            .onAppear { model.openWindow = { openWindow(id: "main") } }
         if model.waitingCount > 0 { Text("\(model.waitingCount)") }
     }
 }
 
 struct MenuContent: View {
     @ObservedObject var model: AppModel
-    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         Text(model.statusText)
         Text(model.waitingCount == 1 ? "1 update waiting" : "\(model.waitingCount) updates waiting")
+        if model.schedule.enabled, let next = model.schedule.next(after: Date()) {
+            Text("Next run \(next.formatted(date: .abbreviated, time: .shortened))")
+        }
         Divider()
         if model.isRunning {
             Button("Stop") { model.stop() }
         } else {
-            Button("Check for Updates") { show(); model.start(check: true) }
-            Button("Run Updates") { show(); model.start(check: false) }
+            Button("Check for Updates") { model.show(); model.start(check: true) }
+            Button("Run Updates") { model.show(); model.start(check: false) }
         }
-        Button("Open Package Updater") { show() }
+        Button("Open Package Updater") { model.show() }
         Divider()
         Button("Quit") { NSApplication.shared.terminate(nil) }
-    }
-
-    private func show() {
-        openWindow(id: "main")
-        NSApplication.shared.activate(ignoringOtherApps: true)
     }
 }

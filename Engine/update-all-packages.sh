@@ -1217,8 +1217,9 @@ fi
 # Cleanup temp files
 rm -rf "$TEMP_DIR"
 
-# Always show notification with summary (skip for dry run)
-if ! $DRY_RUN; then
+# Always show notification with summary (skip for dry run, and for the app,
+# which shows its own)
+if ! $DRY_RUN && [ -z "$PACKAGE_UPDATER_APP" ]; then
     if [ -n "$UPDATES" ]; then
         SUMMARY=$(echo "$UPDATES" | tr '\n' ', ' | sed 's/, $//')
         [ -n "$FAILED" ] && SUMMARY="Failed: $FAILED. $SUMMARY"
