@@ -21,6 +21,8 @@ struct HoldsView: View {
                 HStack(spacing: 8) {
                     ManagerBadge(id: hold.manager, size: 20)
                     Text(hold.name).font(.callout).lineLimit(1).truncationMode(.middle)
+                    PackageInfoButton(model: model, package: PackageRef(manager: hold.manager, name: hold.name))
+                        .environment(\.isEnabled, true)  // reading is fine during a run
                     Spacer()
                     Button("Release") { model.release(hold) }.controlSize(.small)
                 }

@@ -24,7 +24,7 @@ struct DashboardView: View {
                 }
                 .scrollIndicators(.never)
                 .frame(minWidth: 320, idealWidth: 360, maxWidth: 400)
-                OutputPanel(lines: model.lines)
+                OutputPanel(model: model, lines: model.lines)
                     .frame(minWidth: 320, maxWidth: .infinity, maxHeight: .infinity)
             }
         }
@@ -296,6 +296,7 @@ struct WaitingCard: View {
     private func row(_ item: PendingGroup.Item, in group: String) -> some View {
         HStack(spacing: 8) {
             Text(item.name).font(.callout).lineLimit(1).truncationMode(.middle).help(item.name)
+            PackageInfoButton(model: model, package: PackageRef(manager: group, name: item.name))
             Spacer(minLength: 4)
             VersionChange(from: item.from, to: item.to)
             if model.isHeld(manager: group, name: item.name) {
@@ -312,6 +313,7 @@ struct WaitingCard: View {
 }
 
 struct OutputPanel: View {
+    let model: AppModel
     let lines: [(id: Int, line: LogLine)]
 
     var body: some View {
@@ -332,7 +334,7 @@ struct OutputPanel: View {
                 ContentUnavailableView("No output yet", systemImage: "text.line.first.and.arrowtriangle.forward",
                                        description: Text("Run a check or an update to follow it here."))
             } else {
-                OutputView(lines: lines)
+                OutputView(model: model, lines: lines)
             }
         }
         .frame(maxHeight: .infinity, alignment: .top)
@@ -342,15 +344,17 @@ struct OutputPanel: View {
 }
 
 struct OutputView: View {
+    let model: AppModel
     let lines: [(id: Int, line: LogLine)]
     var followsEnd = true
 
     var body: some View {
-        ScrollViewReader { proxy in
+        let packages = packagesByLine
+        return ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 4) {
                     ForEach(lines, id: \.id) { entry in
-                        row(entry.line).id(entry.id)
+                        row(entry.line, package: packages[entry.id]).id(entry.id)
                     }
                 }
                 .textSelection(.enabled)
@@ -366,12 +370,30 @@ struct OutputView: View {
         }
     }
 
-    @ViewBuilder private func row(_ line: LogLine) -> some View {
+    /// The package each listed line is about, going by the section it appears in.
+    private var packagesByLine: [Int: PackageRef] {
+        var packages: [Int: PackageRef] = [:]
+        var manager = ""
+        for entry in lines {
+            if entry.line.kind == .section {
+                manager = sectionID(sectionName(entry.line))
+            } else if entry.line.kind == .item {
+                packages[entry.id] = PackageRef(outputLine: entry.line.text, manager: manager)
+            }
+        }
+        return packages
+    }
+
+    private func sectionName(_ line: LogLine) -> String {
+        line.text.trimmingCharacters(in: CharacterSet(charactersIn: "▸ "))
+    }
+
+    @ViewBuilder private func row(_ line: LogLine, package: PackageRef?) -> some View {
         switch line.kind {
         case .title:
             Text(line.text).font(.title3.bold()).padding(.vertical, 4)
         case .section:
-            let name = line.text.trimmingCharacters(in: CharacterSet(charactersIn: "▸ "))
+            let name = sectionName(line)
             HStack(spacing: 8) {
                 ManagerBadge(id: sectionID(name), size: 20)
                 Text(name).font(.headline)
@@ -382,8 +404,12 @@ struct OutputView: View {
         case .failure:
             marked("xmark.octagon.fill", .red, line.text.trimmingCharacters(in: CharacterSet(charactersIn: "✗ ")))
         case .item:
-            Text(line.text.trimmingCharacters(in: CharacterSet(charactersIn: "●→ ")))
-                .font(.callout.monospaced()).padding(.leading, 28)
+            HStack(spacing: 8) {
+                Text(line.text.trimmingCharacters(in: CharacterSet(charactersIn: "●→ ")))
+                    .font(.callout.monospaced())
+                PackageInfoButton(model: model, package: package)
+            }
+            .padding(.leading, 28)
         case .text:
             Text(line.text).font(.callout).foregroundStyle(.secondary)
         }

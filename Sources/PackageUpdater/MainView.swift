@@ -19,7 +19,7 @@ struct MainView: View {
                 switch model.page {
                 case .dashboard: DashboardView(model: model)
                 case .history: HistoryView(model: model)
-                case .statistics: StatisticsView(statistics: model.statistics)
+                case .statistics: StatisticsView(model: model, statistics: model.statistics)
                 case .schedule: ScheduleView(model: model).scrollContentBackground(.hidden)
                 }
             }

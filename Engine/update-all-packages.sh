@@ -59,6 +59,32 @@ if [ "$1" = "--list-managers" ]; then
     exit 0
 fi
 
+# Prints what a package manager knows about one package, for the app to show
+package_info() {
+    local manager=$1 name=$2 id
+    # A leading dash could be mistaken for a command option
+    case $name in ""|-*) return 1 ;; esac
+    case $manager in
+        brew) HOMEBREW_NO_AUTO_UPDATE=1 timeout 60 brew info --json=v2 "$name" ;;
+        brew-apps) HOMEBREW_NO_AUTO_UPDATE=1 timeout 60 brew info --json=v2 --cask "$name" ;;
+        mas)
+            # The App Store is asked by number, the app only knows the name
+            id=$(timeout 60 mas list 2>/dev/null |
+                sed -nE 's/^ *([0-9]+) +(.*[^ ]) +\([^()]*\) *$/\1	\2/p' |
+                WANTED="$name" awk -F'\t' '$2 == ENVIRON["WANTED"] { print $1; exit }')
+            [ -n "$id" ] && timeout 60 mas lookup --json "$id" ;;
+        pip) timeout 60 pip3 show "$name" ;;
+        gem) timeout 60 gem info -e "$name" ;;
+        npm|yarn|pnpm) timeout 60 npm view "$name" description homepage version license --json ;;
+        pipx) timeout 60 pipx runpip "$name" show "$name" ;;
+        *) return 1 ;;
+    esac
+}
+if [ "$1" = "--info" ]; then
+    package_info "$2" "$3"
+    exit $?
+fi
+
 # Without a UTF-8 locale (schedule, dashboard) the spinner prints broken characters
 export LANG="${LANG:-en_US.UTF-8}"
 

@@ -3,6 +3,7 @@ import SwiftUI
 import UpdaterCore
 
 struct StatisticsView: View {
+    let model: AppModel
     let statistics: Statistics
 
     var body: some View {
@@ -15,7 +16,7 @@ struct StatisticsView: View {
                     tiles
                     HStack(alignment: .top, spacing: 16) {
                         panel("By package manager") { BarList(counts: statistics.byManager, label: { ManagerStyle($0).title }) }
-                        panel("Most updated") { BarList(counts: statistics.mostUpdated) }
+                        panel("Most updated") { BarList(counts: statistics.mostUpdated, packagesOf: model) }
                     }
                     .fixedSize(horizontal: false, vertical: true)
                     HStack(alignment: .top, spacing: 16) {
@@ -86,6 +87,8 @@ struct StatisticsView: View {
 struct BarList: View {
     let counts: [Statistics.Count]
     var label: (String) -> String = { $0 }
+    /// Set when the labels are "manager:name" packages, so each gets an info button
+    var packagesOf: AppModel?
 
     var body: some View {
         let most = max(counts.map(\.value).max() ?? 1, 1)
@@ -95,6 +98,7 @@ struct BarList: View {
                 HStack {
                     Text(label(count.label)).lineLimit(1).truncationMode(.middle)
                         .frame(width: 150, alignment: .leading).help(count.label)
+                    if let packagesOf { PackageInfoButton(model: packagesOf, package: PackageRef(key: count.label)) }
                     GeometryReader { space in
                         Capsule().fill(Theme.gradient)
                             .frame(width: max(space.size.width * Double(count.value) / Double(most), 3))

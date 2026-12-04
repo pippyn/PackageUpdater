@@ -63,8 +63,8 @@ final class AppModel: ObservableObject {
     }
 
     private let paths: EnginePaths
-    private let script: URL
-    private let environment: [String: String]
+    let script: URL
+    let environment: [String: String]
     private var run: EngineRun?
     private var stopRequested = false
     private var lineCount = 0

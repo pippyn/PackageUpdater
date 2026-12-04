@@ -55,7 +55,7 @@ struct HistoryView: View {
         .searchable(text: $screen.query, prompt: "Search package or date")
         .sheet(item: $screen.output) { output in
             VStack(spacing: 0) {
-                OutputView(lines: output.lines, followsEnd: false)
+                OutputView(model: model, lines: output.lines, followsEnd: false)
                 Divider()
                 HStack {
                     Spacer()
@@ -107,6 +107,7 @@ struct HistoryView: View {
         return HStack(spacing: 8) {
             if parts.count == 2 { ManagerBadge(id: parts[0], size: 18) }
             Text(parts.last ?? package).font(.callout)
+            PackageInfoButton(model: model, package: PackageRef(key: package))
             Spacer()
             VersionChange(from: versions.first ?? "", to: versions.count > 1 ? versions[1] : "")
         }

@@ -67,6 +67,25 @@ class UpdaterTest(unittest.TestCase):
                          ["brew", "mas", "pip", "gem", "npm", "yarn", "pnpm", "pipx", "macos"])
         self.assertFalse((self.box.home / "calls.log").exists())
 
+    def test_package_info_only_reads(self):
+        for manager, name, call in (
+                ("brew", "alpha", "brew info --json=v2 alpha"),
+                ("brew-apps", "selfapp", "brew info --json=v2 --cask selfapp"),
+                ("mas", "First App", "mas lookup --json 111"),
+                ("pip", "foo", "pip3 show foo"),
+                ("gem", "rake", "gem info -e rake"),
+                ("yarn", "left", "npm view left description homepage version license --json"),
+                ("pipx", "tool", "pipx runpip tool show tool")):
+            self.assertEqual(self.box.run("--info", manager, name).returncode, 0, manager)
+            self.assertEqual(self.box.calls()[-1], call)
+        self.assertFalse(self.box.logs.exists())
+
+    def test_package_info_refuses_unusable_requests(self):
+        for manager, name in (("brew", "--force"), ("brew", ""), ("mas", "Unknown App"), ("macos", "x")):
+            self.assertNotEqual(self.box.run("--info", manager, name).returncode, 0, (manager, name))
+        calls = self.box.home / "calls.log"
+        self.assertNotIn("mas lookup", calls.read_text() if calls.exists() else "")
+
     def test_successful_run_is_recorded(self):
         self.assertEqual(self.box.run().returncode, 0)
         entry = self.box.history()[-1]

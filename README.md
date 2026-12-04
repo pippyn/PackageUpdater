@@ -9,6 +9,7 @@ pipx and macOS from one window and a menu bar icon. It runs the shell script in
 - Menu bar icon, Run, Check, Stop, live output and waiting updates
 - History and statistics
 - Held packages, a schedule and notifications
+- An info button beside package names, showing the description, versions and links
 - Warnings for repeated failures and missed runs
 - A button that opens the App Store for waiting app updates
 - The app installs its own new versions

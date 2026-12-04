@@ -16,6 +16,9 @@ case "$me $*" in
         for p in alpha beta; do [ "$(version $p)" = 1.0 ] && echo "$p (1.0) < 2.0"; done; exit 0 ;;
     "brew list --versions") echo "alpha $(version alpha)"; echo "beta $(version beta)"; exit 0 ;;
     "pip3 show "*) echo "Version: 2.0"; exit 0 ;;
+    "brew info --json=v2 "*)
+        echo '{"formulae":[{"name":"alpha","desc":"A pretend package for testing","homepage":"https://example.com","license":"MIT","tap":"homebrew/core","versions":{"stable":"2.0"},"installed":[{"version":"1.0"}]}],"casks":[]}'
+        exit 0 ;;
     "npm ls -g "*)
         for p in left right; do v=1; [ -f "$done_file" ] && v=2; echo "/lib/node_modules/$p:$p@$v"; done; exit 0 ;;
     "yarn global list --depth=0")
